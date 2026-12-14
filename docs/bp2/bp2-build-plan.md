@@ -1,6 +1,6 @@
 # BusinessPulse 2.0 — build plan for this codebase
 
-**Status:** draft for Bill's review, December 14, 2026 · BP2-01 in `docs/PROJECTS.md`
+**Status:** decisions D1–D9 approved December 14, 2026 · M1 built December 14 · BP2-01 in `docs/PROJECTS.md`
 **Turns into code:** the [technical requirements](BusinessPulse-2.0-Technical-Requirements-and-System-Architecture.md)
 and the [90-day backlog](BusinessPulse-2.0-90-Day-MVP-Backlog.md). **Builds on:**
 `pulse-plan.md` and `business-panel-plan.md`, both built.
@@ -130,6 +130,17 @@ the end of each, Bill is told whether to run `./update.sh` now and what to check
 | **M4** | **Subscriptions** | Stripe products and prices in test mode; subscription Checkout from `/account`; billing portal; webhook for `customer.subscription.*`, `invoice.paid`, `invoice.payment_failed`, stored in `stripe_event` and reconciled from Stripe; the schedule turns on only for an active subscription and pauses on failure or at period end | A test card subscribes, runs start, cancel stops them at period end, history stays; duplicate and out-of-order webhooks end in the same state | 2–3 days |
 | **M5** | **Emails and alerts** | After each run: Monitor monthly or Professional weekly summary email (score, change, top competitor, link); Professional alerts for a comparable move of 10 points or more and for a new competitor in several answers; cooldown per alert type; unsubscribe from summaries | Re-processing a run sends nothing twice; a cohort change never triggers a movement alert | 2 days |
 | **M6** | **Launch** | Methodology page (sampled API answers, not what every user sees); `/pulse` and pricing copy, cost guide, `llms.txt`, and terms updated for subscriptions; admin MRR and AI spend per business; backup restore checked | Bill approves the copy and plan limits, then switches `BP_MONITOR=on` and the live Stripe prices | 1–2 days |
+
+**As built (M1, December 14):** migration 0031 adds `monitor_schedule`, the `monitor` run
+tier, and `aeo_run.schedule_id`, `slot_at`, and `question_filter`. Monitor boxes on the
+panel review page mark the baseline questions; changing only those saves the approved
+version in place. The Monitoring card on `/dashboard/pulse/[business]` sets the plan,
+weekly or monthly slot, time zone, and monthly ceiling, and has Run now. The snapshot
+worker queues due slots (latest slot only, missed ones counted in the note); the Pulse
+worker asks them on all four assistants, with no What to fix. The ceiling is checked when
+a run is queued (spent plus about $0.05 an answer) and again when it's claimed; Bill is
+emailed when a slot is held back. A monitor run never blocks a Pulse purchase. Everything
+is hidden until `BP_MONITOR=admin`.
 
 **Total:** about two to three weeks of build, then the beta keeps running.
 

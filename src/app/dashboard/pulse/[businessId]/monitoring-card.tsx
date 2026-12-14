@@ -1,0 +1,150 @@
+import Link from 'next/link'
+import { Card } from '@/components/ui/Card'
+import { PULSE_ENGINES } from '@/lib/aeo/config'
+import { defaultSchedule, getMonitorSchedule, listMonitorRuns, monitorSpentThisMonthUsd } from '@/lib/aeo/monitor-runs'
+import { estimateMonitorRunUsd, MONITOR_PLANS } from '@/lib/aeo/monitor-schedule'
+import { runMonitorNowAction, saveMonitorScheduleAction } from '../actions'
+
+const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+const field = 'mt-1 w-full rounded-md border border-border px-2 py-1 text-sm'
+
+function when(date: Date | null, tz: string): string {
+  return date ? date.toLocaleString('en-US', { timeZone: tz, dateStyle: 'medium', timeStyle: 'short' }) : '-'
+}
+
+/**
+ * Scheduled monitoring for one business (docs/bp2/bp2-build-plan.md, M1): the
+ * schedule, this month's spend against the ceiling, and recent monitor runs.
+ * Admin-run during the beta; subscriptions turn schedules on in M4.
+ */
+export async function MonitoringCard({ businessId, monitored }: { businessId: string; monitored: number }) {
+  const [saved, runs, spent] = await Promise.all([
+    getMonitorSchedule(businessId),
+    listMonitorRuns(businessId),
+    monitorSpentThisMonthUsd(businessId),
+  ])
+  const s = saved
+    ? { ...saved, monthlyCapUsd: Number(saved.monthlyCapUsd) }
+    : { ...defaultSchedule(), nextDueAt: null, lastSlotAt: null, lastNote: null }
+  const estimate = estimateMonitorRunUsd(monitored, PULSE_ENGINES.length)
+
+  return (
+    <Card>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h2 className="text-lg font-semibold text-dark">Monitoring</h2>
+          <p className="mt-1 text-sm text-text-secondary">
+            {s.enabled ? `On · next run ${when(s.nextDueAt, s.timezone)}` : 'Off'} · {monitored} monitored questions × {PULSE_ENGINES.length}{' '}
+            assistants, about ${estimate.toFixed(2)} a run · ${spent.toFixed(2)} of ${s.monthlyCapUsd.toFixed(2)} spent this month
+          </p>
+          {s.lastNote && (
+            <p className="mt-1 text-xs text-text-secondary">
+              Last slot {when(s.lastSlotAt, s.timezone)}: {s.lastNote}
+            </p>
+          )}
+          {monitored === 0 && (
+            <p className="mt-1 text-sm text-amber-700">Mark the questions to monitor with the Monitor boxes on the panel below.</p>
+          )}
+        </div>
+        <form action={runMonitorNowAction}>
+          <input type="hidden" name="businessId" value={businessId} />
+          <button
+            type="submit"
+            disabled={monitored === 0}
+            className="rounded-md border border-border bg-white px-4 py-2 text-sm font-medium text-dark hover:bg-gray-50 disabled:opacity-50"
+          >
+            Run now
+          </button>
+        </form>
+      </div>
+
+      <form action={saveMonitorScheduleAction} className="mt-6 grid gap-4 text-sm sm:grid-cols-4">
+        <input type="hidden" name="businessId" value={businessId} />
+        <label className="flex items-center gap-2 sm:col-span-4">
+          <input type="checkbox" name="enabled" defaultChecked={s.enabled} />
+          <span className="font-medium text-dark">Run on a schedule</span>
+        </label>
+        <label>
+          <span className="font-medium text-dark">Plan</span>
+          <select name="plan" defaultValue={s.plan} className={field}>
+            {Object.entries(MONITOR_PLANS).map(([value, p]) => (
+              <option key={value} value={value}>
+                {p.label} (${p.priceCents / 100}/mo, {p.cadence})
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          <span className="font-medium text-dark">How often</span>
+          <select name="cadence" defaultValue={s.cadence} className={field}>
+            <option value="weekly">Weekly</option>
+            <option value="monthly">Monthly</option>
+          </select>
+        </label>
+        <label>
+          <span className="font-medium text-dark">Weekday (weekly)</span>
+          <select name="weekday" defaultValue={s.weekday} className={field}>
+            {WEEKDAYS.map((d, i) => (
+              <option key={d} value={i}>
+                {d}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          <span className="font-medium text-dark">Day of month (monthly)</span>
+          <input type="number" name="monthDay" min={1} max={28} defaultValue={s.monthDay} className={field} />
+        </label>
+        <label>
+          <span className="font-medium text-dark">Time</span>
+          <input type="time" name="localTime" defaultValue={s.localTime} className={field} />
+        </label>
+        <label>
+          <span className="font-medium text-dark">Time zone</span>
+          <input name="timezone" defaultValue={s.timezone} className={field} />
+        </label>
+        <label>
+          <span className="font-medium text-dark">Monthly ceiling ($)</span>
+          <input type="number" name="monthlyCapUsd" min={1} max={500} step="1" defaultValue={s.monthlyCapUsd} className={field} />
+        </label>
+        <div className="flex items-end">
+          <button type="submit" className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary/90">
+            Save schedule
+          </button>
+        </div>
+      </form>
+
+      {runs.length > 0 && (
+        <table className="mt-6 w-full text-left text-sm">
+          <thead className="text-xs text-text-secondary">
+            <tr>
+              <th className="py-1 font-medium">Slot</th>
+              <th className="py-1 font-medium">Status</th>
+              <th className="py-1 font-medium">Cited</th>
+              <th className="py-1 font-medium">Cost</th>
+              <th className="py-1 font-medium" />
+            </tr>
+          </thead>
+          <tbody>
+            {runs.map((r) => (
+              <tr key={r.id} className="border-t border-border">
+                <td className="py-1">{when(r.slotAt ?? r.createdAt, s.timezone)}</td>
+                <td className="py-1">
+                  {r.status}
+                  {r.error && <span className="block text-xs text-danger">{r.error}</span>}
+                </td>
+                <td className="py-1">{r.status === 'done' ? `${r.citedCount} of ${r.questionCount}` : `- of ${r.planned}`}</td>
+                <td className="py-1">${Number(r.costUsd).toFixed(2)}</td>
+                <td className="py-1 text-right">
+                  <Link href={`/report/${r.publicId}?full=1`} className="text-primary hover:underline">
+                    Answers
+                  </Link>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </Card>
+  )
+}

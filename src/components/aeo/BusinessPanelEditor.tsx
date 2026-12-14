@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react'
 import { cn } from '@/lib/utils'
 
-type Question = { c: string; q: string; offering: string; why: string; origin: 'library' | 'new' | 'admin' }
+type Question = { c: string; q: string; offering: string; why: string; origin: 'library' | 'new' | 'admin'; baseline?: boolean }
 
 type Props = {
   businessId: string
@@ -16,6 +16,8 @@ type Props = {
   categories: { value: string; label: string }[]
   offerings: string[]
   costPerQuestion: number
+  /** Show the Monitor checkboxes (BP_MONITOR is admin or on), aiming for this many. */
+  monitorTarget?: number
   action: (formData: FormData) => Promise<void>
 }
 
@@ -37,6 +39,7 @@ export function BusinessPanelEditor(props: Props) {
   const [filter, setFilter] = useState('')
 
   const kept = questions.filter((q) => !q.drop && q.q.trim())
+  const monitored = kept.filter((q) => q.baseline).length
   const estimate = (kept.length * props.costPerQuestion).toFixed(2)
   const byCategory = useMemo(() => {
     const counts = new Map<string, number>()
@@ -45,7 +48,7 @@ export function BusinessPanelEditor(props: Props) {
   }, [kept])
 
   const payload = JSON.stringify({
-    questions: kept.map(({ c, q, offering, why, origin }) => ({ c, q: q.trim(), offering, why, origin })),
+    questions: kept.map(({ c, q, offering, why, origin, baseline }) => ({ c, q: q.trim(), offering, why, origin, baseline: Boolean(baseline) })),
     directoryDomains: directory,
     referenceDomains: reference,
     note,
@@ -54,7 +57,8 @@ export function BusinessPanelEditor(props: Props) {
   const update = (key: number, change: Partial<Question & { drop: boolean }>) =>
     setQuestions((list) => list.map((q) => (q.key === key ? { ...q, ...change } : q)))
 
-  const shown = filter ? questions.filter((q) => q.c === filter || q.offering === filter) : questions
+  const shown =
+    filter === '__monitored' ? questions.filter((q) => q.baseline) : filter ? questions.filter((q) => q.c === filter || q.offering === filter) : questions
   const label = (value: string) => props.categories.find((c) => c.value === value)?.label ?? value
 
   return (
@@ -67,10 +71,16 @@ export function BusinessPanelEditor(props: Props) {
         <span className="font-medium text-dark">
           {kept.length} questions · estimated run cost ${estimate}
         </span>
+        {props.monitorTarget !== undefined && (
+          <span className={cn('font-medium', monitored === props.monitorTarget ? 'text-success' : 'text-amber-700')}>
+            {monitored} monitored (aim for {props.monitorTarget})
+          </span>
+        )}
         <label className="flex items-center gap-2 text-text-secondary">
           Show
           <select value={filter} onChange={(e) => setFilter(e.target.value)} className="rounded-md border border-border px-2 py-1">
             <option value="">All</option>
+            {props.monitorTarget !== undefined && <option value="__monitored">Monitored ({monitored})</option>}
             <optgroup label="Type">
               {props.categories.map((c) => (
                 <option key={c.value} value={c.value}>
@@ -111,6 +121,12 @@ export function BusinessPanelEditor(props: Props) {
                 onChange={(e) => update(q.key, { q: e.target.value, origin: 'admin' })}
                 className={cn(inputClass, 'min-w-0 flex-1', q.drop && 'line-through')}
               />
+              {props.monitorTarget !== undefined && (
+                <label className="flex items-center gap-1 text-xs text-text-secondary" title="Re-asked by scheduled monitoring">
+                  <input type="checkbox" checked={Boolean(q.baseline)} onChange={(e) => update(q.key, { baseline: e.target.checked })} />
+                  Monitor
+                </label>
+              )}
               <label className="flex items-center gap-1 text-xs text-text-secondary">
                 <input type="checkbox" checked={q.drop} onChange={(e) => update(q.key, { drop: e.target.checked })} />
                 Drop
@@ -177,6 +193,9 @@ export function BusinessPanelEditor(props: Props) {
           {props.status === 'approved' ? 'Save and approve as a new version' : 'Approve'}
         </button>
       </div>
+      {props.status === 'approved' && props.monitorTarget !== undefined && (
+        <p className="text-xs text-text-secondary">Changing only the Monitor boxes saves this version in place, without a new version.</p>
+      )}
     </form>
   )
 }

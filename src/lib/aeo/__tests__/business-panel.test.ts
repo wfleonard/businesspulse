@@ -7,6 +7,7 @@ import {
   draftBusinessPanel,
   estimateRunCostUsd,
   MIN_BUSINESS_QUESTIONS,
+  onlyBaselineChanged,
   type PanelCall,
   type PanelDraftInput,
 } from '../business-panel'
@@ -152,4 +153,29 @@ describe('draftBusinessPanel', () => {
 
 it('estimates a run from the measured cost per question', () => {
   expect(estimateRunCostUsd(66)).toBe(9.9)
+})
+
+describe('onlyBaselineChanged', () => {
+  const panel = {
+    questions: [
+      { c: 'cost', q: 'how much does a canvas print cost', offering: 'Prints', why: '', origin: 'library' as const },
+      { c: 'best', q: 'who sells the best canvas prints', offering: 'Prints', why: '', origin: 'new' as const, baseline: false },
+    ],
+    directoryDomains: ['etsy.com'],
+    referenceDomains: [],
+    note: '',
+  }
+
+  it('is true when only Monitor flags changed', () => {
+    const after = { ...panel, questions: panel.questions.map((q, i) => ({ ...q, baseline: i === 0 })) }
+    expect(onlyBaselineChanged(panel, after)).toBe(true)
+  })
+
+  it('is false when a question, domain, or note changed too, or nothing changed', () => {
+    const flagged = panel.questions.map((q) => ({ ...q, baseline: true }))
+    expect(onlyBaselineChanged(panel, { ...panel, questions: [{ ...flagged[0], q: 'a new question here' }, flagged[1]] })).toBe(false)
+    expect(onlyBaselineChanged(panel, { ...panel, questions: flagged, note: 'v2' })).toBe(false)
+    expect(onlyBaselineChanged(panel, { ...panel, questions: flagged, directoryDomains: [] })).toBe(false)
+    expect(onlyBaselineChanged(panel, panel)).toBe(false)
+  })
 })

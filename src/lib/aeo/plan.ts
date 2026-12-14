@@ -40,6 +40,8 @@ export type PlanTarget = {
   businessId?: string | null
   /** Pulse runs on a business panel: the approved version to ask. */
   businessPanelId?: string | null
+  /** Monitor runs: ask only these questions from the panel. */
+  questionFilter?: string[] | null
   leaseToken: string
 }
 
@@ -234,8 +236,14 @@ async function planBusinessRun(run: PlanTarget & { businessId: string }, questio
     if (!run.businessPanelId) throw new PermanentRunError('this run has no business panel')
     const [panel] = await db.select().from(businessPanel).where(eq(businessPanel.id, run.businessPanelId)).limit(1)
     if (!panel) throw new PermanentRunError('the business panel for this run no longer exists')
-    const questions = panel.questions.slice(0, questionCount).map(({ c, q }) => ({ c, q }))
-    if (questions.length === 0) throw new PermanentRunError('the business panel has no questions')
+    const only = run.questionFilter ? new Set(run.questionFilter) : null
+    const questions = panel.questions
+      .filter((q) => !only || only.has(q.q))
+      .slice(0, questionCount)
+      .map(({ c, q }) => ({ c, q }))
+    if (questions.length === 0) {
+      throw new PermanentRunError(only ? 'none of the monitored questions are in the panel' : 'the business panel has no questions')
+    }
     return {
       businessName: owner.name,
       domain: run.domain,

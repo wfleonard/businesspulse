@@ -36,6 +36,8 @@ import {
   processPanelDraft,
   sweepAbandonedPanelDrafts,
 } from '@/lib/aeo/business-panel-jobs'
+import { monitorOverCeiling, notifyCeilingReached, sweepSchedules } from '@/lib/aeo/monitor-runs'
+import { monitorMode } from '@/lib/aeo/monitor-schedule'
 import { sendRecheckEmails, startDueRechecks } from '@/lib/aeo/recheck'
 import { sweepExpiredContactDetails } from '@/lib/aeo/retention'
 import { sweepExpiredScanRequests } from '@/lib/aeo/scan-requests'
@@ -72,6 +74,29 @@ async function alertRunFailed(runId: string, error: string): Promise<void> {
     log('admin_alert', { run: runId, sent: result.sent, skipped: result.skipped, error: result.error })
   } catch (err) {
     log('admin_alert_error', { run: runId, error: errorMessage(err) })
+  }
+}
+
+/**
+ * Queue monitor runs for schedules that have come due (docs/bp2/bp2-build-plan.md, M1).
+ * Off unless BP_MONITOR is admin or on. Problems are logged, never allowed to stop the worker.
+ */
+async function sweepMonitorSchedules(): Promise<void> {
+  if (monitorMode() === 'off') return
+  try {
+    for (const event of await sweepSchedules()) {
+      log('monitor_slot', {
+        schedule: event.scheduleId,
+        slot: event.slotAt.toISOString(),
+        skippedSlots: event.skipped,
+        ...(event.outcome.queued ? { queued: event.outcome.runId } : { skipped: event.outcome.reason }),
+      })
+      if (!event.outcome.queued && event.outcome.capped) {
+        await notifyCeilingReached(event).catch((err) => log('monitor_ceiling_email_error', { error: errorMessage(err) }))
+      }
+    }
+  } catch (err) {
+    log('monitor_sweep_error', { error: errorMessage(err) })
   }
 }
 
@@ -136,7 +161,7 @@ async function processRun(run: ClaimedRun, config: WorkerConfig, shutdown: Abort
 
   let cost = 0
   try {
-    if (run.tier === 'pulse') {
+    if (run.tier === 'pulse' || run.tier === 'monitor') {
       await processPulseRun(run, config, job.signal)
       return
     }
@@ -240,6 +265,17 @@ async function processRun(run: ClaimedRun, config: WorkerConfig, shutdown: Abort
  * failed attempt is retried only for the pairs still missing.
  */
 async function processPulseRun(run: ClaimedRun, config: WorkerConfig, signal: AbortSignal): Promise<void> {
+  // Monitor runs check the business's monthly ceiling again, now that the run is about to spend.
+  if (run.tier === 'monitor' && run.businessId) {
+    const ceiling = await monitorOverCeiling(run.businessId)
+    if (ceiling.over) {
+      const message = `monthly monitoring ceiling reached ($${ceiling.spent.toFixed(2)} of $${ceiling.cap.toFixed(2)})`
+      await failAttempt(run, message, { permanent: true, maxAttempts: config.maxAttempts })
+      log('monitor_ceiling', { run: run.id, spent: ceiling.spent, cap: ceiling.cap })
+      await alertRunFailed(run.id, message)
+      return
+    }
+  }
   const plan = await planRun(run, config.pulseMaxQuestions, { panelModel: config.panelModel })
   const planQueries = plan.questions.map((q) => q.q)
   const answered = await answeredPairs(run.id)
@@ -284,8 +320,8 @@ async function processPulseRun(run: ClaimedRun, config: WorkerConfig, signal: Ab
     // Answers and cost were saved per assistant; this only totals and closes the run.
     const totals = await completeRun(run, [], 0, { panelVersion: plan.panelVersion, planQueries })
     log('run_done', { run: run.id, tier: run.tier, answers: done, of: total, cited: totals.citedCount, costThisAttempt: costUsd })
-    // What to fix is written next by this lane, before it claims another run.
-    await queuePulseReport(run.id)
+    // What to fix is written next by this lane, before it claims another run. Monitor runs have none.
+    if (run.tier === 'pulse') await queuePulseReport(run.id)
     return
   }
 
@@ -351,6 +387,7 @@ async function tick(config: WorkerConfig, shutdown: AbortSignal): Promise<'worke
     await sweepReportEmails()
     await sweepRechecks(config)
     await sweepRetention(config)
+    await sweepMonitorSchedules()
 
     for (const id of await sweepAbandoned(config)) {
       log('run_abandoned', { run: id })

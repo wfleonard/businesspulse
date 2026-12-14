@@ -49,17 +49,17 @@ M1 to M6. The backlog projects map onto them below; some are deferred or dropped
 
 | ID | Project | Backlog tickets | Build plan | Status |
 |---|---|---|---|---|
-| BP2-01 | Reconcile the spec with the code: tables, reuse, what's dropped | MVP-01 | [Build plan](bp2/bp2-build-plan.md) | Draft, waiting for Bill's decisions (§3) |
+| BP2-01 | Reconcile the spec with the code: tables, reuse, what's dropped | MVP-01 | [Build plan](bp2/bp2-build-plan.md) | Approved December 14 |
 | BP2-02 | Several businesses per account; Owner, Analyst, and Viewer roles | MVP-03, 04, 06 | Deferred to the agency plan (BP2-22) | Deferred |
-| BP2-03 | Baseline questions in the business panel | MVP-07 | M1 | Not started |
-| BP2-04 | Weekly or monthly schedules, one run per slot | MVP-08, 09 | M1 | Not started |
-| BP2-05 | Monthly spend ceiling per business | MVP-11, 14 | M1 | Not started |
+| BP2-03 | Baseline questions in the business panel | MVP-07 | M1 | Built December 14 |
+| BP2-04 | Weekly or monthly schedules, one run per slot | MVP-08, 09 | M1 | Built December 14 |
+| BP2-05 | Monthly spend ceiling per business | MVP-11, 14 | M1 | Built December 14 |
 | BP2-06 | Provider request ID and search mode on each answer | MVP-12, 13 | M2 (the rest exists) | Not started |
-| BP2-07 | Plan configuration: Monitor $49, Professional $99 | MVP-15 | M1 limits, M4 prices | Not started |
+| BP2-07 | Plan configuration: Monitor $49, Professional $99 | MVP-15 | M1 limits, M4 prices | Limits built; prices in M4 |
 | BP2-08 | Recommendation detection on stored answers | MVP-16 | M2 | Not started |
 | BP2-09 | AVI v1, coverage, cohort-matched trends | MVP-17 | M2 | Not started |
 | BP2-10 | Read endpoints | MVP-18 | Server-side reads in M3; no public API | Changed |
-| BP2-11 | Eight-week beta on the five own businesses | MVP-19, 20 | Starts at M1; methodology page in M6 | Not started |
+| BP2-11 | Eight-week beta on the five own businesses | MVP-19, 20 | Starts at M1; methodology page in M6 | Ready to start (needs `BP_MONITOR=admin`) |
 | BP2-12 | Customer dashboard with evidence drill-down | MVP-21 | M3 | Not started |
 | BP2-13 | Stripe subscriptions | MVP-22, 23, 24 | M4 | Not started |
 | BP2-14 | Admin MRR and AI spend per business | MVP-25 | M6 | Not started |

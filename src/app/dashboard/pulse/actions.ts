@@ -13,6 +13,8 @@ import { startPulseRun } from '@/lib/aeo/pulse'
 import { queuePulseReport } from '@/lib/aeo/pulse-report-jobs'
 import { declineFix, finishFix, quoteFix, startFix } from '@/lib/aeo/fix-requests'
 import { emailWaitlist } from '@/lib/aeo/monitor'
+import { runMonitorNow, saveMonitorSchedule } from '@/lib/aeo/monitor-runs'
+import { monitorMode } from '@/lib/aeo/monitor-schedule'
 import { requireAdmin } from '@/lib/session'
 
 function done(notice: string, isError = false): never {
@@ -84,6 +86,7 @@ const payloadSchema = z.object({
         offering: z.string().trim().max(120).default('general'),
         why: z.string().trim().max(200).default(''),
         origin: z.enum(['library', 'new', 'admin']).default('admin'),
+        baseline: z.boolean().default(false),
       })
     )
     .min(1, 'Keep at least one question')
@@ -126,6 +129,10 @@ export async function saveBusinessPanel(formData: FormData): Promise<void> {
   })
   if (!saved.ok) backTo(bizId, saved.error, true)
   await recordAudit({ userId: user.id, action: 'pulse.panel_edited', target: saved.panelId })
+
+  if (saved.baselineOnly) {
+    backTo(bizId, `Saved the monitored questions (${questions.filter((q) => q.baseline).length}). The approved version is unchanged otherwise.`)
+  }
 
   if (intent === 'approve') {
     const approved = await approvePanel(saved.panelId, user.id)
@@ -225,4 +232,52 @@ export async function emailMonitorWaitlist(): Promise<void> {
       [result.failed ? 'error' : 'notice']: `Waitlist email: ${result.sent} sent${result.failed ? `, ${result.failed} failed (press again to retry those)` : ''}.`,
     })}`
   )
+}
+
+/* ---------------------------- Monitoring ---------------------------- */
+
+const scheduleSchema = z.object({
+  businessId: z.uuid(),
+  plan: z.enum(['monitor', 'professional']),
+  cadence: z.enum(['weekly', 'monthly']),
+  enabled: z.literal('on').optional(),
+  timezone: z.string().trim().min(1).max(64),
+  weekday: z.coerce.number().int(),
+  monthDay: z.coerce.number().int(),
+  localTime: z.string().trim(),
+  monthlyCapUsd: z.coerce.number(),
+})
+
+/** Save a business's monitoring schedule (the beta, before subscriptions). Admins only. */
+export async function saveMonitorScheduleAction(formData: FormData): Promise<void> {
+  const { user } = await requireAdmin()
+  if (monitorMode() === 'off') throw new Error('Monitoring is off')
+  const parsed = scheduleSchema.safeParse(Object.fromEntries(formData))
+  if (!parsed.success) {
+    const id = String(formData.get('businessId') ?? '')
+    if (!z.uuid().safeParse(id).success) throw new Error('Invalid request')
+    backTo(id, 'Check the schedule fields and try again.', true)
+  }
+  const { businessId: bizId, enabled, ...rest } = parsed.data
+  const result = await saveMonitorSchedule(bizId, { ...rest, enabled: enabled === 'on' })
+  if (!result.ok) backTo(bizId, result.error, true)
+  await recordAudit({ userId: user.id, action: enabled ? 'monitor.schedule_on' : 'monitor.schedule_off', target: bizId })
+  backTo(
+    bizId,
+    result.nextDueAt
+      ? `Monitoring on. Next run ${result.nextDueAt.toLocaleString('en-US', { timeZone: rest.timezone, dateStyle: 'medium', timeStyle: 'short' })}.`
+      : 'Saved. Monitoring is off for this business.'
+  )
+}
+
+/** Queue a monitor run now, outside the schedule. Admins only; the monthly ceiling still applies. */
+export async function runMonitorNowAction(formData: FormData): Promise<void> {
+  const { user } = await requireAdmin()
+  if (monitorMode() === 'off') throw new Error('Monitoring is off')
+  const parsed = businessId.safeParse(Object.fromEntries(formData))
+  if (!parsed.success) throw new Error('Invalid request')
+  const result = await runMonitorNow(parsed.data.businessId)
+  if (!result.queued) backTo(parsed.data.businessId, `Not queued: ${result.reason}`, true)
+  await recordAudit({ userId: user.id, action: 'monitor.run_now', target: result.publicId })
+  backTo(parsed.data.businessId, 'Monitor run queued. It runs after any Pulse run in progress.')
 }

@@ -280,3 +280,23 @@ export async function draftBusinessPanel(
     throw new BusinessPanelError(err instanceof Error ? err.message : String(err), costUsd)
   }
 }
+
+type PanelContent = {
+  questions: Pick<BusinessPanelQuestion, 'c' | 'q' | 'offering' | 'why' | 'origin' | 'baseline'>[]
+  directoryDomains: string[]
+  referenceDomains: string[]
+  note: string
+}
+
+/** True when two panels differ in nothing but which questions monitoring re-asks. */
+export function onlyBaselineChanged(before: PanelContent, after: PanelContent): boolean {
+  const content = (p: PanelContent) =>
+    JSON.stringify([
+      p.questions.map((q) => [q.c, q.q, q.offering, q.why, q.origin]),
+      p.directoryDomains,
+      p.referenceDomains,
+      p.note,
+    ])
+  const flags = (p: PanelContent) => p.questions.map((q) => Boolean(q.baseline)).join()
+  return content(before) === content(after) && flags(before) !== flags(after)
+}

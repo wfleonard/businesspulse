@@ -3,7 +3,7 @@ import { db } from '@/lib/db'
 import { aeoPanel, business, businessBrief, businessPanel, type BusinessPanelQuestion } from '@/lib/db/schema'
 import { sendEmail } from '@/lib/email/provider'
 import { adminPanelDraftEmail } from '@/lib/access/emails'
-import { BusinessPanelError, draftBusinessPanel, type PanelCall } from './business-panel'
+import { BusinessPanelError, draftBusinessPanel, onlyBaselineChanged, type PanelCall } from './business-panel'
 import { fillSlots } from './questions'
 import { stateInfo } from './states'
 
@@ -225,7 +225,8 @@ export type PanelEdit = {
   note: string
 }
 
-export type EditResult = { ok: true; panelId: string } | { ok: false; error: string }
+export type EditResult = { ok: true; panelId: string; baselineOnly?: boolean } | { ok: false; error: string }
+
 
 /**
  * Save the admin's edits. A draft is edited in place; editing the approved
@@ -246,6 +247,12 @@ export async function savePanelEdits(panelId: string, edit: PanelEdit): Promise<
       return { ok: true, panelId }
     }
     if (panel.status !== 'approved') return { ok: false, error: 'Only a draft or the approved version can be edited.' }
+
+    // Marking monitored questions doesn't change what Pulse runs ask: no new version.
+    if (onlyBaselineChanged(panel, edit)) {
+      await tx.update(businessPanel).set({ questions: edit.questions, updatedAt: new Date() }).where(eq(businessPanel.id, panelId))
+      return { ok: true, panelId, baselineOnly: true }
+    }
 
     const busy = await tx
       .select({ id: businessPanel.id, status: businessPanel.status })

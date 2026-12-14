@@ -105,7 +105,7 @@ export async function loadPulseFacts(businessId: string): Promise<PulseFacts> {
   const [active] = await db
     .select({ publicId: aeoRun.publicId })
     .from(aeoRun)
-    .where(and(eq(aeoRun.businessId, businessId), inArray(aeoRun.status, ['queued', 'running'])))
+    .where(and(eq(aeoRun.businessId, businessId), eq(aeoRun.tier, 'pulse'), inArray(aeoRun.status, ['queued', 'running'])))
     .limit(1)
   const [lastPaid] = await db
     .select({ startedAt: aeoRun.createdAt })

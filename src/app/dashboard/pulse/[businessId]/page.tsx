@@ -9,10 +9,12 @@ import { PULSE_COST_PER_QUESTION_USD } from '@/lib/aeo/business-panel'
 import { listBusinessPanels } from '@/lib/aeo/business-panel-jobs'
 import { DRAFT_CATEGORIES } from '@/lib/aeo/panel-draft'
 import { categoryLabel } from '@/lib/aeo/report'
+import { MONITOR_PLANS, monitorMode } from '@/lib/aeo/monitor-schedule'
 import { getPulseBusiness } from '@/lib/aeo/pulse'
 import { stateInfo } from '@/lib/aeo/states'
 import { requireAdmin } from '@/lib/session'
 import { redraftPanel, rereadSite, saveBusinessPanel } from '../actions'
+import { MonitoringCard } from './monitoring-card'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Business | Pulse | BusinessPulse' }
@@ -80,6 +82,9 @@ export default async function PulseBusinessPage({ params, searchParams }: Props)
   const brief = briefRow?.brief ?? null
   const confirmed = briefRow?.confirmed ?? null
   const reading = briefRow?.status === 'queued' || briefRow?.status === 'reading'
+  const monitoring = monitorMode() !== 'off'
+  const approved = panels.find((p) => p.status === 'approved')
+  const monitored = approved ? approved.questions.filter((q) => q.baseline).length : 0
 
   const removed = brief && confirmed ? brief.offerings.map((o) => o.name).filter((n) => !confirmed.offerings.includes(n)) : []
   const added = brief && confirmed ? confirmed.offerings.filter((n) => !brief.offerings.some((o) => o.name === n)) : []
@@ -103,6 +108,8 @@ export default async function PulseBusinessPage({ params, searchParams }: Props)
         )}
         {typeof error === 'string' && <p className="mt-4 rounded-md bg-danger/10 px-3 py-2 text-sm text-danger">{error}</p>}
       </div>
+
+      {monitoring && <MonitoringCard businessId={biz.id} monitored={monitored} />}
 
       <Card>
         <div className="flex flex-wrap items-start justify-between gap-4">
@@ -141,6 +148,7 @@ export default async function PulseBusinessPage({ params, searchParams }: Props)
               categories={DRAFT_CATEGORIES.map((value) => ({ value, label: categoryLabel(value) }))}
               offerings={briefRow?.confirmed?.offerings ?? []}
               costPerQuestion={PULSE_COST_PER_QUESTION_USD}
+              monitorTarget={monitoring ? MONITOR_PLANS.professional.questions : undefined}
               action={saveBusinessPanel}
             />
           </div>

@@ -500,6 +500,8 @@ export type BusinessPanelQuestion = {
   why: string
   /** Taken from an industry panel, or written for this business. */
   origin: 'library' | 'new' | 'admin'
+  /** Re-asked by monitoring (docs/bp2/bp2-build-plan.md). Changing it never makes a new version. */
+  baseline?: boolean
 }
 
 /**
@@ -569,8 +571,11 @@ export const aeoLeadStatusEnum = pgEnum('aeo_lead_status', [
   'won',
   'ignored',
 ])
-/** snapshot: free, 20 questions on Perplexity. full: legacy. pulse: a client's paid run, every question on all four assistants. */
-export const aeoRunTierEnum = pgEnum('aeo_run_tier', ['snapshot', 'full', 'pulse'])
+/**
+ * snapshot: free, 20 questions on Perplexity. full: legacy. pulse: a client's paid run, every
+ * question on all four assistants. monitor: a scheduled run of the panel's baseline questions.
+ */
+export const aeoRunTierEnum = pgEnum('aeo_run_tier', ['snapshot', 'full', 'pulse', 'monitor'])
 /** canned: an industry panel. generated: written for one snapshot. business: a client's approved business panel. */
 export const aeoPanelSourceEnum = pgEnum('aeo_panel_source', ['canned', 'generated', 'business'])
 /** form: the public snapshot form. outbound: a prospect snapshot run from the dashboard. */
@@ -667,6 +672,46 @@ export const aeoPanelBacklog = pgTable('aeo_panel_backlog', {
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
 })
 
+export const monitorPlanEnum = pgEnum('monitor_plan', ['monitor', 'professional'])
+export const monitorCadenceEnum = pgEnum('monitor_cadence', ['weekly', 'monthly'])
+
+/**
+ * When a business's baseline questions are re-asked (docs/bp2/bp2-build-plan.md, M1).
+ * One per business. The snapshot worker queues a `monitor` run for each due slot;
+ * aeo_run's unique (schedule_id, slot_at) keeps a slot from running twice.
+ */
+export const monitorSchedule = pgTable(
+  'monitor_schedule',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    businessId: uuid('business_id')
+      .notNull()
+      .unique()
+      .references(() => business.id, { onDelete: 'cascade' }),
+    plan: monitorPlanEnum('plan').notNull().default('professional'),
+    cadence: monitorCadenceEnum('cadence').notNull().default('weekly'),
+    enabled: boolean('enabled').notNull().default(false),
+    /** IANA zone the slot times are in. */
+    timezone: text('timezone').notNull().default('America/New_York'),
+    /** Weekly: 0 Sunday to 6 Saturday. */
+    weekday: integer('weekday').notNull().default(1),
+    /** Monthly: 1 to 28, so every month has it. */
+    monthDay: integer('month_day').notNull().default(1),
+    /** Local time of day, HH:MM. */
+    localTime: text('local_time').notNull().default('06:00'),
+    /** The next slot to run, in UTC. Null while disabled. */
+    nextDueAt: timestamp('next_due_at'),
+    /** Monitor spend for the business in a calendar month (UTC) stops here. */
+    monthlyCapUsd: numeric('monthly_cap_usd').notNull().default('30'),
+    lastSlotAt: timestamp('last_slot_at'),
+    /** What happened at the last due slot: queued, or why it was skipped. */
+    lastNote: text('last_note'),
+    createdAt: timestamp('created_at').notNull().defaultNow(),
+    updatedAt: timestamp('updated_at').notNull().defaultNow(),
+  },
+  (t) => [index('monitor_schedule_due_idx').on(t.enabled, t.nextDueAt)]
+)
+
 /**
  * One visibility run: both the job the worker claims and the report it produces.
  * Postgres is the queue (FOR UPDATE SKIP LOCKED) because Valkey runs without
@@ -700,6 +745,11 @@ export const aeoRun = pgTable(
     businessId: uuid('business_id').references(() => business.id, { onDelete: 'cascade' }),
     /** Pulse runs on a business panel: the version they asked. */
     businessPanelId: uuid('business_panel_id').references(() => businessPanel.id, { onDelete: 'set null' }),
+    /** Monitor runs: the schedule and the slot they ran for. */
+    scheduleId: uuid('schedule_id').references(() => monitorSchedule.id, { onDelete: 'set null' }),
+    slotAt: timestamp('slot_at'),
+    /** Monitor runs: the baseline questions at queue time, so a retry asks the same ones. */
+    questionFilter: jsonb('question_filter').$type<string[]>(),
     /** Views of the finished report by visitors (not bots or signed-in admins), recorded by the report page. */
     reportViewCount: integer('report_view_count').notNull().default(0),
     reportFirstViewedAt: timestamp('report_first_viewed_at'),
@@ -727,6 +777,7 @@ export const aeoRun = pgTable(
     index('aeo_run_status_created_idx').on(t.status, t.createdAt),
     index('aeo_run_domain_idx').on(t.domain),
     index('aeo_run_business_idx').on(t.businessId),
+    uniqueIndex('aeo_run_schedule_slot_uq').on(t.scheduleId, t.slotAt),
   ]
 )
 
@@ -1095,6 +1146,7 @@ export const schema = {
   business,
   businessBrief,
   businessPanel,
+  monitorSchedule,
   pulseReport,
   pulseOrder,
   fixRequest,

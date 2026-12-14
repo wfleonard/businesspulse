@@ -85,7 +85,7 @@ function callToAction(publicId: string): string | null {
  */
 /** Admins only: where this report is managed in the dashboard. */
 function dashboardLink(report: LoadedReport): { href: string; label: string } {
-  return report.tier === 'pulse'
+  return report.tier === 'pulse' || report.tier === 'monitor'
     ? { href: '/dashboard/pulse', label: 'Back to Pulse' }
     : { href: '/dashboard/aeo', label: 'Back to leads' }
 }
@@ -310,8 +310,8 @@ export default async function ReportPage({ params, searchParams }: Props) {
   const full = (await searchParams).full === '1' && admin
   const report = await loadReport(publicId, full ? 'full' : 'highlights')
   if (!report) notFound()
-  // Pulse reports aren't public links: admins only until the client's account report (P7).
-  if (report.tier === 'pulse' && !admin) notFound()
+  // Pulse and monitor reports aren't public links: clients read them in their account.
+  if ((report.tier === 'pulse' || report.tier === 'monitor') && !admin) notFound()
 
   if (report.status === 'queued' || report.status === 'running') {
     return (

@@ -29,11 +29,13 @@ export type ClaimedRun = {
   domain: string
   /** Other sites the business runs; citations of them count as its own. */
   otherDomains: string[]
-  tier: 'snapshot' | 'full' | 'pulse'
+  tier: 'snapshot' | 'full' | 'pulse' | 'monitor'
   /** Pulse runs: the client business it belongs to. */
   businessId: string | null
   /** Pulse runs: the approved business panel version it asks. */
   businessPanelId: string | null
+  /** Monitor runs: the baseline questions to ask, fixed when the run was queued. */
+  questionFilter: string[] | null
   engines: string[]
   panelSource: 'canned' | 'generated' | 'business'
   panelSlug: string | null
@@ -45,8 +47,9 @@ type Row = Record<string, unknown>
 
 export type WorkerLane = 'snapshot' | 'pulse'
 
-/** The runs a lane claims: Pulse runs, or everything else. */
-const laneFilter = (lane: WorkerLane) => (lane === 'pulse' ? sql`tier = 'pulse'` : sql`tier <> 'pulse'`)
+/** The runs a lane claims: Pulse and monitor runs (all four assistants), or everything else. */
+const laneFilter = (lane: WorkerLane) =>
+  lane === 'pulse' ? sql`tier in ('pulse', 'monitor')` : sql`tier not in ('pulse', 'monitor')`
 
 /** Spend on runs started since midnight UTC, in one lane. Each lane has its own cap. */
 export async function spentTodayUsd(lane: WorkerLane = 'snapshot'): Promise<number> {
@@ -100,7 +103,7 @@ export async function claimNextRun(options: {
       for update skip locked
       limit 1
     )
-    returning id, public_id, domain, other_domains, tier, business_id, business_panel_id, engines, panel_source, panel_slug, attempts, lease_token
+    returning id, public_id, domain, other_domains, tier, business_id, business_panel_id, question_filter, engines, panel_source, panel_slug, attempts, lease_token
   `)
 
   const row = result.rows[0] as Row | undefined
@@ -113,6 +116,7 @@ export async function claimNextRun(options: {
     tier: row.tier as ClaimedRun['tier'],
     businessId: (row.business_id as string | null) ?? null,
     businessPanelId: (row.business_panel_id as string | null) ?? null,
+    questionFilter: (row.question_filter as string[] | null) ?? null,
     engines: row.engines as string[],
     panelSource: row.panel_source as ClaimedRun['panelSource'],
     panelSlug: (row.panel_slug as string | null) ?? null,

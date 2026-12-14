@@ -29,7 +29,7 @@ export async function startPulseRun(businessId: string): Promise<StartResult> {
     const [active] = await tx
       .select({ id: aeoRun.id })
       .from(aeoRun)
-      .where(and(eq(aeoRun.businessId, owner.id), inArray(aeoRun.status, ['queued', 'running'])))
+      .where(and(eq(aeoRun.businessId, owner.id), eq(aeoRun.tier, 'pulse'), inArray(aeoRun.status, ['queued', 'running'])))
       .limit(1)
     if (active) return { ok: false, error: `${owner.name} already has a Pulse run in progress.` }
 
@@ -76,8 +76,8 @@ export async function listPulseBusinesses(): Promise<PulseBusiness[]> {
       panelSlug: business.panelSlug,
       customIndustry: business.customIndustry,
       ownerEmail: user.email,
-      runs: sql<number>`(select count(*) from aeo_run r where r.business_id = ${business.id})::int`,
-      activeRun: sql<boolean>`exists (select 1 from aeo_run r where r.business_id = ${business.id} and r.status in ('queued', 'running'))`,
+      runs: sql<number>`(select count(*) from aeo_run r where r.business_id = ${business.id} and r.tier = 'pulse')::int`,
+      activeRun: sql<boolean>`exists (select 1 from aeo_run r where r.business_id = ${business.id} and r.tier = 'pulse' and r.status in ('queued', 'running'))`,
       briefStatus: businessBrief.status,
       approvedVersion: sql<number | null>`(select p.version from business_panel p where p.business_id = ${business.id} and p.status = 'approved')`,
       approvedQuestions: sql<number | null>`(select jsonb_array_length(p.questions) from business_panel p where p.business_id = ${business.id} and p.status = 'approved')`,
