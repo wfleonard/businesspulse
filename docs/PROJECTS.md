@@ -29,8 +29,8 @@ architecture:
 - **Stack.** They assume a PHP portal, Python FastAPI, MySQL, Celery, and Redis. The app is
   Next.js 16, Postgres with Drizzle, better-auth, and Valkey, with `worker` and
   `worker-pulse` claiming runs from Postgres. Build BP2 in this stack. Where the spec says
-  "outbox", "leases", or "Celery Beat", use Postgres rows claimed by the existing workers
-  plus a cron endpoint.
+  "outbox", "leases", or "Celery Beat", use Postgres rows claimed by the existing workers;
+  the snapshot worker can run the scheduler.
 - **Already built** (from `pulse-plan.md` and `business-panel-plan.md`): sign-up and email
   verification, roles, one business per account with a data silo, per-business question
   panels, four-assistant runs on the server, private reports with trend and What to fix,
@@ -44,26 +44,29 @@ architecture:
 
 ### Phase 1: subscription MVP
 
-| ID | Project | Backlog tickets | What already exists | Status |
+Phase 1 is planned in the [build plan](bp2/bp2-build-plan.md) (BP2-01) as milestones
+M1 to M6. The backlog projects map onto them below; some are deferred or dropped there.
+
+| ID | Project | Backlog tickets | Build plan | Status |
 |---|---|---|---|---|
-| BP2-01 | Reconcile the spec with the code: decide the tables, reuse points, and what's dropped | MVP-01 | This section | Not started |
-| BP2-02 | Accounts with several businesses and Owner, Analyst, and Viewer roles | MVP-03, 04, 06 | Roles (A1); one business per account | Not started |
-| BP2-03 | Versioned buyer questions and published question sets; baseline vs. discovery questions | MVP-07 | Business panels | Not started |
-| BP2-04 | Weekly schedules per business in its time zone; one run per slot; recovery of stalled runs | MVP-08, 09 | Workers claim queued runs; cron endpoints | Not started |
-| BP2-05 | Usage ledger, per-account and global spend limits, provider pause switch | MVP-11, 14 | `AEO_PAID_DAILY_CAP_USD` | Not started |
-| BP2-06 | Store raw answers with citations, actual model, search mode, and cost for all four assistants | MVP-12, 13 | Four-assistant Pulse runs | Not started |
-| BP2-07 | Plan configuration: Monitor $49 and Professional $99, with question, frequency, and spend limits | MVP-15 | `PULSE_PRICE_CENTS` | Not started |
-| BP2-08 | Extract mentions, recommendations, competitors, and citations from stored answers | MVP-16 | Cited-or-not logic in `report.ts` | Not started |
-| BP2-09 | AI Visibility Index (AVI) v1 with coverage, comparable trends, and "insufficient data" | MVP-17 | Report trend vs. last run | Not started |
-| BP2-10 | Read endpoints for timeline, evidence, competitors, and citations | MVP-18 | | Not started |
-| BP2-11 | Weekly monitoring of our own businesses (Primos Maternos, MuniHub, Identity Co-Analyst, AtlanticWatch, Saxon Enterprises) for 8 weeks; publish the methodology page | MVP-19, 20 | | Not started |
-| BP2-12 | Customer dashboard: score trend, provider and date filters, evidence drill-down | MVP-21 | `/account/reports/[id]` | Not started |
-| BP2-13 | Stripe subscriptions: Checkout, billing portal, webhook reconciliation, access on renew, fail, cancel, and reactivate | MVP-22, 23, 24 | One-time Checkout and webhook | Not started |
-| BP2-14 | Internal MRR and spend summary per account | MVP-25 | Revenue on `/dashboard/pulse` | Not started |
-| BP2-15 | Monthly PDF report with coverage and methodology | MVP-26 | | Not started |
-| BP2-16 | Weekly summary emails and evidence-backed alerts with cooldowns | MVP-27 | Mailtrap email | Not started |
-| BP2-17 | Operations: run lag, spend, and Stripe alerts; tested backup restore | MVP-28 | | Not started |
-| BP2-18 | Launch check on production: end-to-end test, approve plan limits, switch subscriptions to live | MVP-29 to 33 | | Not started |
+| BP2-01 | Reconcile the spec with the code: tables, reuse, what's dropped | MVP-01 | [Build plan](bp2/bp2-build-plan.md) | Draft, waiting for Bill's decisions (§3) |
+| BP2-02 | Several businesses per account; Owner, Analyst, and Viewer roles | MVP-03, 04, 06 | Deferred to the agency plan (BP2-22) | Deferred |
+| BP2-03 | Baseline questions in the business panel | MVP-07 | M1 | Not started |
+| BP2-04 | Weekly or monthly schedules, one run per slot | MVP-08, 09 | M1 | Not started |
+| BP2-05 | Monthly spend ceiling per business | MVP-11, 14 | M1 | Not started |
+| BP2-06 | Provider request ID and search mode on each answer | MVP-12, 13 | M2 (the rest exists) | Not started |
+| BP2-07 | Plan configuration: Monitor $49, Professional $99 | MVP-15 | M1 limits, M4 prices | Not started |
+| BP2-08 | Recommendation detection on stored answers | MVP-16 | M2 | Not started |
+| BP2-09 | AVI v1, coverage, cohort-matched trends | MVP-17 | M2 | Not started |
+| BP2-10 | Read endpoints | MVP-18 | Server-side reads in M3; no public API | Changed |
+| BP2-11 | Eight-week beta on the five own businesses | MVP-19, 20 | Starts at M1; methodology page in M6 | Not started |
+| BP2-12 | Customer dashboard with evidence drill-down | MVP-21 | M3 | Not started |
+| BP2-13 | Stripe subscriptions | MVP-22, 23, 24 | M4 | Not started |
+| BP2-14 | Admin MRR and AI spend per business | MVP-25 | M6 | Not started |
+| BP2-15 | Monthly PDF report | MVP-26 | Deferred; the account page is the report | Deferred |
+| BP2-16 | Summary emails and alerts | MVP-27 | M5 | Not started |
+| BP2-17 | Operations alerts and backup restore check | MVP-28 | M6 (restore check) | Not started |
+| BP2-18 | Launch on production | MVP-29 to 33 | M6 | Not started |
 
 ### Phase 2: after the MVP (roadmap days 91–180)
 
