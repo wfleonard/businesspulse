@@ -6,7 +6,7 @@ business-monitoring SaaS for small/mid-sized businesses.
 > Connect your business data. Ask questions. Get alerts. Understand what
 > changed. Know what to do next.
 
-See the product strategy in [`docs/analytics_saas_strategy.md`](docs/analytics_saas_strategy.md).
+See the product strategy in [`docs/analytics_saas_strategy.md`](docs/analytics_saas_strategy.md) and what is being built next in [`docs/PROJECTS.md`](docs/PROJECTS.md).
 
 ## Stack
 
