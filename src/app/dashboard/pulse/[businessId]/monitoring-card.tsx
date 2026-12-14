@@ -3,6 +3,7 @@ import { Card } from '@/components/ui/Card'
 import { PULSE_ENGINES } from '@/lib/aeo/config'
 import { defaultSchedule, getMonitorSchedule, listMonitorRuns, monitorSpentThisMonthUsd } from '@/lib/aeo/monitor-runs'
 import { estimateMonitorRunUsd, MONITOR_PLANS } from '@/lib/aeo/monitor-schedule'
+import { compareToPrevious } from '@/lib/aeo/visibility'
 import { runMonitorNowAction, saveMonitorScheduleAction } from '../actions'
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
@@ -14,7 +15,8 @@ function when(date: Date | null, tz: string): string {
 
 /**
  * Scheduled monitoring for one business (docs/bp2/bp2-build-plan.md, M1): the
- * schedule, this month's spend against the ceiling, and recent monitor runs.
+ * schedule, this month's spend against the ceiling, and recent monitor runs
+ * with their AVI scores (M2).
  * Admin-run during the beta; subscriptions turn schedules on in M4.
  */
 export async function MonitoringCard({ businessId, monitored }: { businessId: string; monitored: number }) {
@@ -27,6 +29,7 @@ export async function MonitoringCard({ businessId, monitored }: { businessId: st
     ? { ...saved, monthlyCapUsd: Number(saved.monthlyCapUsd) }
     : { ...defaultSchedule(), nextDueAt: null, lastSlotAt: null, lastNote: null }
   const estimate = estimateMonitorRunUsd(monitored, PULSE_ENGINES.length)
+  const trend = compareToPrevious(runs.map((r) => ({ cohortKey: r.cohortKey, score: r.score === null ? null : Number(r.score) })))
 
   return (
     <Card>
@@ -121,20 +124,54 @@ export async function MonitoringCard({ businessId, monitored }: { businessId: st
               <th className="py-1 font-medium">Slot</th>
               <th className="py-1 font-medium">Status</th>
               <th className="py-1 font-medium">Cited</th>
+              <th className="py-1 font-medium" title="AI Visibility Index v1: 0.33 mentions + 0.28 recommendations + 0.22 citations + 0.17 prominence">
+                AVI
+              </th>
+              <th className="py-1 font-medium" title="Mentions, recommendations, citations, prominence (each 0–100)">
+                M · R · C · P
+              </th>
+              <th className="py-1 font-medium">Usable</th>
               <th className="py-1 font-medium">Cost</th>
               <th className="py-1 font-medium" />
             </tr>
           </thead>
           <tbody>
-            {runs.map((r) => (
-              <tr key={r.id} className="border-t border-border">
+            {runs.map((r, i) => (
+              <tr key={r.id} className="border-t border-border align-top">
                 <td className="py-1">{when(r.slotAt ?? r.createdAt, s.timezone)}</td>
                 <td className="py-1">
                   {r.status}
                   {r.error && <span className="block text-xs text-danger">{r.error}</span>}
                 </td>
                 <td className="py-1">{r.status === 'done' ? `${r.citedCount} of ${r.questionCount}` : `- of ${r.planned}`}</td>
-                <td className="py-1">${Number(r.costUsd).toFixed(2)}</td>
+                <td className="py-1">
+                  {r.cohortKey ? (
+                    r.score === null ? (
+                      <span className="text-text-secondary">Not enough data</span>
+                    ) : (
+                      <>
+                        <span className="font-medium text-dark">{Number(r.score).toFixed(1)}</span>
+                        {trend[i].change !== null && (
+                          <span className="ml-1 text-xs text-text-secondary">
+                            ({trend[i].change! > 0 ? '+' : ''}
+                            {trend[i].change!.toFixed(1)})
+                          </span>
+                        )}
+                      </>
+                    )
+                  ) : r.analysisStatus ? (
+                    <span className="text-text-secondary">{r.analysisStatus === 'failed' ? 'Scoring failed' : 'Scoring…'}</span>
+                  ) : (
+                    '-'
+                  )}
+                  {trend[i].newBaseline && <span className="block text-xs text-amber-700">New baseline</span>}
+                  {r.analysisError && <span className="block text-xs text-danger">{r.analysisError}</span>}
+                </td>
+                <td className="py-1 text-text-secondary">
+                  {r.components ? `${r.components.m.toFixed(0)} · ${r.components.r.toFixed(0)} · ${r.components.c.toFixed(0)} · ${r.components.p.toFixed(0)}` : '-'}
+                </td>
+                <td className="py-1">{r.cohortKey ? `${r.usable} of ${r.plannedAnswers}` : '-'}</td>
+                <td className="py-1">${(Number(r.costUsd) + Number(r.analysisCostUsd ?? 0)).toFixed(2)}</td>
                 <td className="py-1 text-right">
                   <Link href={`/report/${r.publicId}?full=1`} className="text-primary hover:underline">
                     Answers

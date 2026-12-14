@@ -37,6 +37,7 @@ import {
   sweepAbandonedPanelDrafts,
 } from '@/lib/aeo/business-panel-jobs'
 import { monitorOverCeiling, notifyCeilingReached, sweepSchedules } from '@/lib/aeo/monitor-runs'
+import { backfillRunAnalyses, claimNextRunAnalysis, processRunAnalysis, queueRunAnalysis } from '@/lib/aeo/run-analysis'
 import { monitorMode } from '@/lib/aeo/monitor-schedule'
 import { sendRecheckEmails, startDueRechecks } from '@/lib/aeo/recheck'
 import { sweepExpiredContactDetails } from '@/lib/aeo/retention'
@@ -97,6 +98,13 @@ async function sweepMonitorSchedules(): Promise<void> {
     }
   } catch (err) {
     log('monitor_sweep_error', { error: errorMessage(err) })
+  }
+  try {
+    // Finished monitor runs with no scores yet (from before M2, or a missed queue).
+    const queued = await backfillRunAnalyses()
+    if (queued) log('run_analysis_backfill', { queued })
+  } catch (err) {
+    log('run_analysis_backfill_error', { error: errorMessage(err) })
   }
 }
 
@@ -322,6 +330,8 @@ async function processPulseRun(run: ClaimedRun, config: WorkerConfig, signal: Ab
     log('run_done', { run: run.id, tier: run.tier, answers: done, of: total, cited: totals.citedCount, costThisAttempt: costUsd })
     // What to fix is written next by this lane, before it claims another run. Monitor runs have none.
     if (run.tier === 'pulse') await queuePulseReport(run.id)
+    // Monitor runs get the recommendation pass and their scores instead.
+    if (run.tier === 'monitor') await queueRunAnalysis(run.id)
     return
   }
 
@@ -380,6 +390,21 @@ async function workOnePulseReport(config: WorkerConfig): Promise<boolean> {
   }
 }
 
+/** The recommendation pass and AVI scores for a finished monitor run. */
+async function workOneRunAnalysis(): Promise<boolean> {
+  try {
+    const job = await claimNextRunAnalysis()
+    if (!job) return false
+    log('run_analysis_started', { analysis: job.id, run: job.runId, attempt: job.attempts })
+    const outcome = await processRunAnalysis(job)
+    log('run_analysis_done', { analysis: job.id, run: job.runId, ...outcome })
+    return true
+  } catch (err) {
+    log('run_analysis_error', { error: errorMessage(err) })
+    return false
+  }
+}
+
 /** One pass: sweep, check spend, claim and process at most one run. */
 async function tick(config: WorkerConfig, shutdown: AbortSignal): Promise<'worked' | 'idle'> {
   const { lane } = config
@@ -396,6 +421,7 @@ async function tick(config: WorkerConfig, shutdown: AbortSignal): Promise<'worke
   }
 
   if (lane === 'pulse' && (await workOnePulseReport(config))) return 'worked'
+  if (lane === 'pulse' && (await workOneRunAnalysis())) return 'worked'
 
   const cap = lane === 'pulse' ? config.pulseDailyCapUsd : config.dailySpendCapUsd
   const spent = await spentTodayUsd(lane)

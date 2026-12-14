@@ -127,6 +127,7 @@ const RATES: Record<string, { input: number; output: number }> = {
   'claude-opus-5-5': { input: 4, output: 20 },
   'claude-opus-4-8': { input: 5, output: 25 },
   'claude-haiku-4-5': { input: 1, output: 5 },
+  'claude-haiku-5-5': { input: 0.1, output: 0.5 },
 }
 
 export function tokenCostUsd(model: string, inputTokens: number, outputTokens: number): number {

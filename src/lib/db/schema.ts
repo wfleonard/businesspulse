@@ -857,6 +857,59 @@ export const pulseReport = pgTable('pulse_report', {
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
 })
 
+export const runAnalysisStatusEnum = pgEnum('run_analysis_status', ['queued', 'running', 'done', 'failed'])
+
+/** The recommendation pass and scores for a finished monitor run. One per run. */
+export const runAnalysis = pgTable('run_analysis', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  runId: uuid('run_id')
+    .notNull()
+    .unique()
+    .references(() => aeoRun.id, { onDelete: 'cascade' }),
+  status: runAnalysisStatusEnum('status').notNull().default('queued'),
+  model: text('model'),
+  extractorVersion: text('extractor_version'),
+  analyzed: integer('analyzed').notNull().default(0),
+  failed: integer('failed').notNull().default(0),
+  costUsd: numeric('cost_usd').notNull().default('0'),
+  error: text('error'),
+  attempts: integer('attempts').notNull().default(0),
+  lockedAt: timestamp('locked_at'),
+  leaseToken: uuid('lease_token'),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+  updatedAt: timestamp('updated_at').notNull().defaultNow(),
+})
+
+/**
+ * AVI scores for one run: overall, per assistant (engine:claude), and per
+ * question type (category:cost). score is null when the slice has too little
+ * usable data. Runs compare only within the same cohort_key.
+ */
+export const visibilityScore = pgTable(
+  'visibility_score',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    runId: uuid('run_id')
+      .notNull()
+      .references(() => aeoRun.id, { onDelete: 'cascade' }),
+    businessId: uuid('business_id')
+      .notNull()
+      .references(() => business.id, { onDelete: 'cascade' }),
+    slice: text('slice').notNull(),
+    scoreVersion: text('score_version').notNull(),
+    cohortKey: text('cohort_key').notNull(),
+    components: jsonb('components').$type<{ m: number; r: number; c: number; p: number } | null>(),
+    score: numeric('score'),
+    usable: integer('usable').notNull(),
+    planned: integer('planned').notNull(),
+    createdAt: timestamp('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('visibility_score_run_slice_uq').on(t.runId, t.slice, t.scoreVersion),
+    index('visibility_score_business_idx').on(t.businessId, t.slice, t.createdAt),
+  ]
+)
+
 export const pulseOrderStatusEnum = pgEnum('pulse_order_status', ['pending', 'paid', 'expired', 'refunded'])
 
 /**
@@ -964,6 +1017,16 @@ export const aeoResult = pgTable(
     searches: integer('searches').notNull().default(0),
     costUsd: numeric('cost_usd').notNull().default('0'),
     error: text('error'),
+    /**
+     * The recommendation pass (monitor runs, docs/bp2/bp2-build-plan.md D5).
+     * Null until the answer is analyzed. recStance is recommended, positive,
+     * neutral, negative, or absent; recExcerpt is a quote found in the answer.
+     */
+    recommended: boolean('recommended'),
+    recStance: text('rec_stance'),
+    recPosition: integer('rec_position'),
+    recExcerpt: text('rec_excerpt'),
+    extractorVersion: text('extractor_version'),
     createdAt: timestamp('created_at').notNull().defaultNow(),
   },
   (t) => [index('aeo_result_run_idx').on(t.runId)]
@@ -1147,6 +1210,8 @@ export const schema = {
   businessBrief,
   businessPanel,
   monitorSchedule,
+  runAnalysis,
+  visibilityScore,
   pulseReport,
   pulseOrder,
   fixRequest,

@@ -1,6 +1,6 @@
 # BusinessPulse 2.0 — build plan for this codebase
 
-**Status:** decisions D1–D9 approved December 14, 2026 · M1 built December 14 · BP2-01 in `docs/PROJECTS.md`
+**Status:** decisions D1–D9 approved December 14, 2026 · M1 and M2 built December 14 · BP2-01 in `docs/PROJECTS.md`
 **Turns into code:** the [technical requirements](BusinessPulse-2.0-Technical-Requirements-and-System-Architecture.md)
 and the [90-day backlog](BusinessPulse-2.0-90-Day-MVP-Backlog.md). **Builds on:**
 `pulse-plan.md` and `business-panel-plan.md`, both built.
@@ -141,6 +141,21 @@ worker asks them on all four assistants, with no What to fix. The ceiling is che
 a run is queued (spent plus about $0.05 an answer) and again when it's claimed; Bill is
 emailed when a slot is held back. A monitor run never blocks a Pulse purchase. Everything
 is hidden until `BP_MONITOR=admin`.
+
+**As built (M2, December 14):** migration 0032 adds `run_analysis` (one job per monitor
+run), `visibility_score`, and `recommended`, `rec_stance`, `rec_position`, `rec_excerpt`,
+and `extractor_version` on `aeo_result`. After a monitor run, the Pulse worker asks Claude
+Haiku 5.5 (`AEO_RECOMMEND_MODEL`) about each answer: recommended, positive, neutral,
+negative, or absent, its place among the providers named, and a quote. A quote that isn't
+in the stored answer makes the answer count as absent. Measured cost is about $0.0001 an
+answer, about a cent a run, and it counts toward the monthly ceiling. Scores are stored
+for the overall run, each assistant, and each question type. Each assistant counts
+equally, and a slice needs 10 usable answers and 70% of those planned, or it shows "Not
+enough data". The cohort key hashes the panel version, the monitored questions, each
+assistant's model, and the extractor and score versions; the Monitoring card shows the
+change from the last run with the same key and marks a new baseline. Finished monitor
+runs without scores are picked up by the snapshot worker's sweep. Provider request IDs
+and search mode (BP2-06) need a change to the PHP panel and are left for later.
 
 **Total:** about two to three weeks of build, then the beta keeps running.
 

@@ -1,6 +1,6 @@
 import { and, desc, eq, inArray, lte, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { aeoRun, business, businessPanel, monitorSchedule } from '@/lib/db/schema'
+import { aeoRun, business, businessPanel, monitorSchedule, runAnalysis, visibilityScore } from '@/lib/db/schema'
 import { sendEmail } from '@/lib/email/provider'
 import { PULSE_ENGINES } from './config'
 import { appUrl } from './emails'
@@ -16,6 +16,7 @@ import {
   type ScheduleSpec,
 } from './monitor-schedule'
 import { newPublicId } from './tokens'
+import { SCORE_VERSION } from './visibility'
 
 /**
  * Monitoring runs (docs/bp2/bp2-build-plan.md, M1): the scheduler, the
@@ -33,9 +34,10 @@ function specOf(s: Pick<Schedule, 'cadence' | 'timezone' | 'weekday' | 'monthDay
 /** Monitor-run AI spend for a business since the start of this calendar month (UTC). */
 export async function monitorSpentThisMonthUsd(businessId: string, executor: Pick<Tx, 'execute'> = db): Promise<number> {
   const result = await executor.execute(sql`
-    select coalesce(sum(cost_usd), 0)::float8 as spent
-    from aeo_run
-    where business_id = ${businessId} and tier = 'monitor' and created_at >= date_trunc('month', now())
+    select (coalesce(sum(r.cost_usd), 0) + coalesce(sum(a.cost_usd), 0))::float8 as spent
+    from aeo_run r
+    left join run_analysis a on a.run_id = r.id
+    where r.business_id = ${businessId} and r.tier = 'monitor' and r.created_at >= date_trunc('month', now())
   `)
   return Number((result.rows[0] as { spent?: number } | undefined)?.spent ?? 0)
 }
@@ -259,8 +261,21 @@ export async function listMonitorRuns(businessId: string, limit = 12) {
       costUsd: aeoRun.costUsd,
       error: aeoRun.error,
       planned: sql<number>`coalesce(jsonb_array_length(${aeoRun.questionFilter}), 0)::int`,
+      analysisStatus: runAnalysis.status,
+      analysisError: runAnalysis.error,
+      analysisCostUsd: runAnalysis.costUsd,
+      score: visibilityScore.score,
+      components: visibilityScore.components,
+      usable: visibilityScore.usable,
+      plannedAnswers: visibilityScore.planned,
+      cohortKey: visibilityScore.cohortKey,
     })
     .from(aeoRun)
+    .leftJoin(runAnalysis, eq(runAnalysis.runId, aeoRun.id))
+    .leftJoin(
+      visibilityScore,
+      and(eq(visibilityScore.runId, aeoRun.id), eq(visibilityScore.slice, 'overall'), eq(visibilityScore.scoreVersion, SCORE_VERSION))
+    )
     .where(and(eq(aeoRun.businessId, businessId), eq(aeoRun.tier, 'monitor')))
     .orderBy(desc(aeoRun.createdAt))
     .limit(limit)
