@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { AutoRefresh } from '@/components/aeo/AutoRefresh'
 import { ConfirmSubmit } from '@/components/aeo/ConfirmSubmit'
+import { SnapshotQuestions } from '@/components/aeo/SnapshotQuestions'
 import { Card } from '@/components/ui/Card'
 import { BusinessPanelEditor } from '@/components/aeo/BusinessPanelEditor'
 import { SCOPE_LABEL, type ServiceScope } from '@/lib/aeo/brief'
@@ -9,7 +10,9 @@ import { PULSE_COST_PER_QUESTION_USD } from '@/lib/aeo/business-panel'
 import { listBusinessPanels } from '@/lib/aeo/business-panel-jobs'
 import { DRAFT_CATEGORIES } from '@/lib/aeo/panel-draft'
 import { categoryLabel } from '@/lib/aeo/report'
-import { PULSE_ENGINES } from '@/lib/aeo/config'
+import { PULSE_ENGINES, workerConfig } from '@/lib/aeo/config'
+import { getPanel } from '@/lib/aeo/panel-admin'
+import { latestSnapshotRun, previewSnapshotQuestions } from '@/lib/aeo/snapshot-preview'
 import { estimateMonitorRunUsd, MONITOR_PLANS, monitorMode } from '@/lib/aeo/monitor-schedule'
 import { getPulseBusiness } from '@/lib/aeo/pulse'
 import { stateInfo } from '@/lib/aeo/states'
@@ -76,7 +79,18 @@ export default async function PulseBusinessPage({ params, searchParams }: Props)
   const notice = query.notice
   const error = query.error
   const { business: biz, brief: briefRow } = row
-  const panels = await listBusinessPanels(biz.id)
+  const [panels, industryPanel, lastSnapshot] = await Promise.all([
+    listBusinessPanels(biz.id),
+    biz.panelSlug ? getPanel(biz.panelSlug) : null,
+    latestSnapshotRun(biz.domain),
+  ])
+  const snapshot = industryPanel
+    ? previewSnapshotQuestions(
+        industryPanel,
+        { businessName: biz.name, domain: biz.domain, service: biz.service, city: biz.city, state: biz.state },
+        workerConfig().snapshotQuestions
+      )
+    : null
   // The version to review: a draft if one waits, else the approved one.
   const editable = panels.find((p) => p.status === 'draft') ?? panels.find((p) => p.status === 'approved') ?? null
   const drafting = panels.some((p) => p.status === 'queued' || p.status === 'drafting')
@@ -161,6 +175,28 @@ export default async function PulseBusinessPage({ params, searchParams }: Props)
               monitorTarget={monitoring ? MONITOR_PLANS.professional.questions : undefined}
               action={saveBusinessPanel}
             />
+          </div>
+        )}
+      </Card>
+
+      <Card>
+        <h2 className="text-lg font-semibold text-dark">Free snapshot questions</h2>
+        <p className="mt-1 text-sm text-text-secondary">
+          {snapshot && industryPanel
+            ? `The ${snapshot.length} questions a free snapshot asks this business, from the ${industryPanel.name} panel and the details above.`
+            : `No industry panel fits this business, so Claude writes its ${workerConfig().snapshotQuestions} questions when a snapshot runs.`}
+        </p>
+        {lastSnapshot && (
+          <p className="mt-1 text-sm text-text-secondary">
+            Last snapshot: cited on {lastSnapshot.citedCount} of {lastSnapshot.questionCount}.{' '}
+            <Link href={`/dashboard/aeo/${lastSnapshot.id}`} className="text-primary hover:underline">
+              See its questions and answers
+            </Link>
+          </p>
+        )}
+        {snapshot && (
+          <div className="mt-4">
+            <SnapshotQuestions questions={snapshot} />
           </div>
         )}
       </Card>
