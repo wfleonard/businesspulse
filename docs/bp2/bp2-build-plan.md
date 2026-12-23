@@ -174,6 +174,10 @@ counted a site that only came up in the assistant's search. All 9 citations on r
 Claude were unlinked; every one from the other assistants was linked. No monitor runs
 existed yet, so no baseline changed. Past Pulse reports keep their numbers; a new report's
 trend recounts the previous one by the new rule.
+**Claude's missing links were mostly our setup.** Its search tool filtered results with code
+first, which dropped citations from many answers. From December 23 the panel turns that
+off (`allowed_callers: direct`): 8 of 8 searched answers had citations, against 4 of 9
+before. Claude's counts from earlier runs are too low to compare with later ones.
 
 **Total:** about two to three weeks of build, then the beta keeps running.
 

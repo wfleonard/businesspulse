@@ -101,6 +101,8 @@ $claudeBody = json_encode([
     ],
 ]);
 $claude = new ClaudeEngine('claude-sonnet-5', 5, 'medium', 'test-key');
+$check('searches directly, so answers keep their citations',
+    $claude->payload('q')['tools'][0]['allowed_callers'] ?? null, ['direct']);
 $c = $claude->parse($claudeBody, 200);
 $check('no error', $c['error'], null);
 $check('search counted', $c['searches'], 1);

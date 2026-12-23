@@ -70,7 +70,8 @@ final class ClaudeEngine implements Engine
     public function name(): string { return 'claude'; }
     public function model(): string { return $this->modelId; }
 
-    public function prepare(string $query): \CurlHandle
+    /** The request body for one question. */
+    public function payload(string $query): array
     {
         $payload = [
             'model'      => $this->modelId,
@@ -83,6 +84,12 @@ final class ClaudeEngine implements Engine
                 'type'     => 'web_search_20260209',
                 'name'     => 'web_search',
                 'max_uses' => $this->maxSearches,
+                // Claude searches directly. By default this tool version filters
+                // results with code first, and many answers then come back
+                // without citations, so a linked site looks uncited. Measured
+                // December 23, 2026 on 12 questions: 4 of 9 searched answers had
+                // citations by default, 8 of 8 this way, for 27% less.
+                'allowed_callers' => ['direct'],
             ]],
             'messages' => [[
                 'role'    => 'user',
@@ -92,6 +99,12 @@ final class ClaudeEngine implements Engine
         if ($this->cache) {
             $payload['cache_control'] = ['type' => 'ephemeral'];
         }
+        return $payload;
+    }
+
+    public function prepare(string $query): \CurlHandle
+    {
+        $payload = $this->payload($query);
 
         $ch = curl_init($this->baseUrl . '/v1/messages');
         curl_setopt_array($ch, [
