@@ -1,0 +1,1 @@
+ALTER TABLE "business" ALTER COLUMN "user_id" DROP NOT NULL;

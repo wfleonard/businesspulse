@@ -1,9 +1,10 @@
 import type { Metadata } from 'next'
+import { saveBusinessProfile } from '@/app/account/actions'
 import { BusinessForm } from '@/components/account/BusinessForm'
 import { PublicHeader } from '@/components/site/PublicHeader'
 import { Card } from '@/components/ui/Card'
 import { getBusiness } from '@/lib/account/business'
-import { CUSTOM_INDUSTRY } from '@/lib/account/schema'
+import { businessFormValues } from '@/lib/account/forms'
 import { activePanels } from '@/lib/aeo/requests'
 import { stateOptions } from '@/lib/aeo/states'
 import { requireSession } from '@/lib/session'
@@ -17,23 +18,7 @@ export default async function BusinessPage() {
   const { user } = await requireSession()
   const [owned, panels] = await Promise.all([getBusiness(user.id), activePanels()])
 
-  const initial = owned
-    ? {
-        name: owned.name,
-        website: owned.domain,
-        otherDomains: owned.otherDomains.join('\n'),
-        // A panel that has since been switched off shows as unchosen, so they pick again.
-        industry: owned.panelSlug
-          ? panels.some((p) => p.slug === owned.panelSlug)
-            ? owned.panelSlug
-            : ''
-          : CUSTOM_INDUSTRY,
-        customIndustry: owned.customIndustry,
-        service: owned.service,
-        city: owned.city,
-        state: owned.state,
-      }
-    : { name: '', website: '', otherDomains: '', industry: '', customIndustry: '', service: '', city: '', state: '' }
+  const initial = businessFormValues(owned, panels)
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -47,7 +32,7 @@ export default async function BusinessPage() {
           One business per account.
         </p>
         <Card className="mt-8">
-          <BusinessForm initial={initial} panels={panels} states={stateOptions()} isNew={!owned} />
+          <BusinessForm action={saveBusinessProfile} initial={initial} panels={panels} states={stateOptions()} isNew={!owned} />
         </Card>
       </main>
     </div>

@@ -57,7 +57,8 @@ export type PulseBusiness = {
   domain: string
   panelSlug: string | null
   customIndustry: string
-  ownerEmail: string
+  /** Null when the admin set the business up with no login. */
+  ownerEmail: string | null
   runs: number
   activeRun: boolean
   briefStatus: (typeof businessBrief.$inferSelect)['status'] | null
@@ -84,7 +85,7 @@ export async function listPulseBusinesses(): Promise<PulseBusiness[]> {
       draftWaiting: sql<boolean>`exists (select 1 from business_panel p where p.business_id = ${business.id} and p.status = 'draft')`,
     })
     .from(business)
-    .innerJoin(user, eq(user.id, business.userId))
+    .leftJoin(user, eq(user.id, business.userId))
     .leftJoin(businessBrief, eq(businessBrief.businessId, business.id))
     .orderBy(business.name)
 }
@@ -152,7 +153,7 @@ export async function getPulseBusiness(businessId: string) {
   const [row] = await db
     .select({ business, ownerEmail: user.email, ownerName: user.name, brief: businessBrief })
     .from(business)
-    .innerJoin(user, eq(user.id, business.userId))
+    .leftJoin(user, eq(user.id, business.userId))
     .leftJoin(businessBrief, eq(businessBrief.businessId, business.id))
     .where(eq(business.id, businessId))
     .limit(1)

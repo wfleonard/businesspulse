@@ -104,7 +104,7 @@ export async function processBrief(job: ClaimedBrief, options: BriefJobOptions):
   const [owner] = await db
     .select({ business, userName: user.name, userEmail: user.email })
     .from(business)
-    .innerJoin(user, eq(user.id, business.userId))
+    .leftJoin(user, eq(user.id, business.userId))
     .where(eq(business.id, job.businessId))
     .limit(1)
   if (!owner) return { status: 'lost', costUsd: 0, pages: 0 }
@@ -163,13 +163,16 @@ export async function processBrief(job: ClaimedBrief, options: BriefJobOptions):
       .returning({ id: businessBrief.id })
     if (stored.length === 0) return { status: 'lost', costUsd: brief.costUsd, pages: crawl.pages.length }
 
-    try {
-      await (options.send ?? sendEmail)({
-        to: owner.userEmail,
-        ...briefReadyEmail({ name: owner.userName, businessName: biz.name }),
-      })
-    } catch {
-      // The account page shows the brief either way.
+    // A business the admin set up has no login to email; the admin confirms it from the dashboard.
+    if (owner.userEmail) {
+      try {
+        await (options.send ?? sendEmail)({
+          to: owner.userEmail,
+          ...briefReadyEmail({ name: owner.userName ?? '', businessName: biz.name }),
+        })
+      } catch {
+        // The account page shows the brief either way.
+      }
     }
     return { status: 'ready', costUsd: brief.costUsd, pages: crawl.pages.length }
   } catch (err) {

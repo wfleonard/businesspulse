@@ -1,10 +1,12 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
+import { confirmBriefAction } from '@/app/account/actions'
 import { BriefForm } from '@/components/account/BriefForm'
 import { PublicHeader } from '@/components/site/PublicHeader'
 import { Card } from '@/components/ui/Card'
 import { getBrief } from '@/lib/account/brief'
+import { briefFormProps } from '@/lib/account/forms'
 import { SCOPE_LABEL, SERVICE_SCOPES } from '@/lib/aeo/brief'
 import { requireSession } from '@/lib/session'
 
@@ -19,8 +21,6 @@ export default async function BriefPage() {
   if (!current || !current.brief || (current.status !== 'ready' && current.status !== 'confirmed')) redirect('/account')
 
   const { brief, confirmed } = current
-  const known = new Set(brief.offerings.map((o) => o.name))
-  const knownBuyers = new Set(brief.buyers.map((b) => b.type))
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -44,26 +44,9 @@ export default async function BriefPage() {
         </Card>
         <Card className="mt-6">
           <BriefForm
-            offerings={brief.offerings.map((o) => ({
-              ...o,
-              checked: confirmed ? confirmed.offerings.includes(o.name) : true,
-            }))}
-            addedOfferings={(confirmed?.offerings ?? []).filter((o) => !known.has(o)).join('\n')}
-            notOffered={brief.notOffered}
-            buyers={brief.buyers.map((b) => ({
-              name: b.type,
-              detail: b.detail,
-              sources: b.sources,
-              checked: confirmed ? confirmed.buyers.includes(b.type) : true,
-            }))}
-            addedBuyers={(confirmed?.buyers ?? []).filter((b) => !knownBuyers.has(b)).join('\n')}
-            scope={confirmed?.scope ?? brief.serviceArea.scope}
+            action={confirmBriefAction}
             scopes={SERVICE_SCOPES.map((value) => ({ value, label: SCOPE_LABEL[value] }))}
-            places={(confirmed?.places ?? brief.serviceArea.places).join('\n')}
-            gaps={brief.gaps}
-            answers={Object.fromEntries((confirmed?.answers ?? []).map((a) => [a.question, a.answer]))}
-            notes={confirmed?.notes ?? ''}
-            confirmed={current.status === 'confirmed'}
+            {...briefFormProps(brief, confirmed, current.status === 'confirmed')}
           />
         </Card>
       </main>

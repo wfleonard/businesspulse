@@ -151,7 +151,7 @@ export async function processPulseReport(
   const [extra] = await db
     .select({ brief: businessBrief, email: user.email, name: user.name })
     .from(business)
-    .innerJoin(user, eq(user.id, business.userId))
+    .leftJoin(user, eq(user.id, business.userId))
     .leftJoin(businessBrief, eq(businessBrief.businessId, business.id))
     .where(eq(business.id, loaded.business.id))
     .limit(1)
@@ -203,11 +203,11 @@ export async function processPulseReport(
       .returning({ emailedAt: pulseReport.emailedAt })
     if (stored.length === 0) return { status: 'lost', costUsd: written.costUsd, fixes: written.fixes.length, checks: checks.length }
 
-    if (!stored[0].emailedAt && extra) {
+    if (!stored[0].emailedAt && extra?.email) {
       try {
         const result = await (options.send ?? sendEmail)({
           to: extra.email,
-          ...pulseReportReadyEmail({ name: extra.name, businessName: loaded.business.name, publicId: loaded.run.publicId, cited: loaded.summary.citedCount, questions: loaded.summary.answeredCount }),
+          ...pulseReportReadyEmail({ name: extra.name ?? '', businessName: loaded.business.name, publicId: loaded.run.publicId, cited: loaded.summary.citedCount, questions: loaded.summary.answeredCount }),
         })
         if (result.sent) await db.update(pulseReport).set({ emailedAt: new Date() }).where(eq(pulseReport.id, job.id))
       } catch {

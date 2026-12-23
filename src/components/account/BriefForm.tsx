@@ -1,13 +1,14 @@
 'use client'
 
 import { useActionState } from 'react'
-import { confirmBriefAction, type BriefFormState } from '@/app/account/actions'
 import { inputClass } from '@/components/auth/AuthShell'
 import { Button } from '@/components/ui/Button'
+import type { BriefFormState } from '@/lib/account/forms'
 
 type Item = { name: string; detail: string; sources: string[]; checked: boolean; main?: boolean }
 
 type Props = {
+  action: (prev: BriefFormState, formData: FormData) => Promise<BriefFormState>
   offerings: Item[]
   addedOfferings: string
   notOffered: { name: string; reason: string }[]
@@ -63,7 +64,7 @@ function Checklist({ name, items }: { name: string; items: Item[] }) {
 }
 
 export function BriefForm(initial: Props) {
-  const [state, formAction, pending] = useActionState<BriefFormState, FormData>(confirmBriefAction, null)
+  const [state, formAction, pending] = useActionState<BriefFormState, FormData>(initial.action, null)
   const errors = state?.errors ?? {}
   // After a failed save, show what the client entered, not the starting values.
   const sent = state?.values

@@ -83,7 +83,7 @@ ceiling, and alerts with cooldowns.
 | D6 | Assistant code | **Keep the PHP panel.** It works and is tested; a TypeScript rewrite buys customers nothing. Small additions only (provider request ID, search mode) |
 | D7 | Run day and time | The business's time zone, Monday 6 a.m. by default (weekly) or the 1st (monthly). Missed slots: run the latest one, skip the rest |
 | D8 | Cancellation | Monitoring stops at the end of the paid period. History and paid Pulse reports stay. No grace period on failed payments at launch: monitoring pauses until it's paid |
-| D9 | Beta | Start weekly runs on the five own businesses (Primos Maternos, MuniHub, Identity Co-Analyst, AtlanticWatch, Saxon Enterprises) as soon as M1 ships, free, so eight weeks of data exist by launch. Each needs its own customer login (plus-addressed email works) because a login has one business |
+| D9 | Beta | Start weekly runs on the five own businesses (Primos Maternos, MuniHub, Identity Co-Analyst, AtlanticWatch, Saxon Enterprises) as soon as M1 ships, free, so eight weeks of data exist by launch. No customer login needed: the admin adds each one with Dashboard > Pulse > Add business and confirms its brief (`business.user_id` is null for these) |
 
 **Unit economics at $0.04 an answer** (100 answers a run; Stripe 2.9% + $0.30):
 

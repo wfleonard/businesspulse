@@ -4,19 +4,13 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { confirmBrief } from '@/lib/account/brief'
 import { saveBusiness } from '@/lib/account/business'
+import { readBriefForm, readBusinessForm, type BriefFormState, type BusinessFormState } from '@/lib/account/forms'
 import { businessProfileSchema, confirmBriefSchema } from '@/lib/account/schema'
 import { z } from 'zod'
 import { createFixCheckout, requestFix, withdrawFix } from '@/lib/aeo/fix-requests'
 import { createPulseCheckout } from '@/lib/aeo/payments'
 import { fieldErrors } from '@/lib/aeo/request-schema'
 import { requireSession } from '@/lib/session'
-
-/** Field values as typed, echoed back so a form with errors keeps them. */
-export type BusinessFormValues = Record<string, string>
-
-export type BusinessFormState = { errors: Record<string, string>; values: BusinessFormValues } | null
-
-const FIELDS = ['name', 'website', 'otherDomains', 'industry', 'customIndustry', 'service', 'city', 'state'] as const
 
 /**
  * Save the signed-in customer's business profile. A server action is a public
@@ -25,7 +19,7 @@ const FIELDS = ['name', 'website', 'otherDomains', 'industry', 'customIndustry',
  */
 export async function saveBusinessProfile(_prev: BusinessFormState, formData: FormData): Promise<BusinessFormState> {
   const { user } = await requireSession()
-  const values: BusinessFormValues = Object.fromEntries(FIELDS.map((f) => [f, String(formData.get(f) ?? '')]))
+  const values = readBusinessForm(formData)
 
   const parsed = businessProfileSchema.safeParse(values)
   if (!parsed.success) return { errors: fieldErrors(parsed.error), values }
@@ -37,39 +31,13 @@ export async function saveBusinessProfile(_prev: BusinessFormState, formData: Fo
   redirect('/account?saved=1')
 }
 
-/** What the client entered, sent back with errors so the form keeps it (React resets a form after its action). */
-export type BriefFormValues = {
-  offerings: string[]
-  addedOfferings: string
-  buyers: string[]
-  addedBuyers: string
-  scope: string
-  places: string
-  notes: string
-  answers: { question: string; answer: string }[]
-}
-
-export type BriefFormState = { errors: Record<string, string>; values: BriefFormValues } | null
-
 /**
  * Confirm or correct the signed-in client's brief. Like every account action,
  * it acts only on the session user's business; the form carries no ids.
  */
 export async function confirmBriefAction(_prev: BriefFormState, formData: FormData): Promise<BriefFormState> {
   const { user } = await requireSession()
-  const values: BriefFormValues = {
-    offerings: formData.getAll('offerings').map(String),
-    addedOfferings: String(formData.get('addedOfferings') ?? ''),
-    buyers: formData.getAll('buyers').map(String),
-    addedBuyers: String(formData.get('addedBuyers') ?? ''),
-    scope: String(formData.get('scope') ?? ''),
-    places: String(formData.get('places') ?? ''),
-    notes: String(formData.get('notes') ?? ''),
-    // Paired fields: each question rides along with its answer box.
-    answers: formData
-      .getAll('gapQuestion')
-      .map((question, i) => ({ question: String(question), answer: String(formData.getAll('gapAnswer')[i] ?? '') })),
-  }
+  const values = readBriefForm(formData)
   const parsed = confirmBriefSchema.safeParse(values)
   if (!parsed.success) {
     console.warn(JSON.stringify({ at: new Date().toISOString(), event: 'brief_confirm_invalid', issues: parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`) }))

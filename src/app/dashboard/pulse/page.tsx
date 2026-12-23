@@ -96,7 +96,15 @@ export default async function PulsePage({ searchParams }: Props) {
     <div className="space-y-8">
       {active && <AutoRefresh seconds={20} />}
       <div>
-        <h1 className="text-2xl font-bold text-dark">Pulse</h1>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <h1 className="text-2xl font-bold text-dark">Pulse</h1>
+          <Link
+            href="/dashboard/pulse/new"
+            className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary/90"
+          >
+            Add business
+          </Link>
+        </div>
         <p className="mt-1 text-text-secondary">
           Client businesses and their full reports: each business&apos;s own approved question panel (up to{' '}
           {config.pulseMaxQuestions} questions) on ChatGPT, Claude, Perplexity, and Gemini. Pulse spend today: $
@@ -111,7 +119,7 @@ export default async function PulsePage({ searchParams }: Props) {
         <Card className="mt-3 overflow-x-auto p-0">
           {businesses.length === 0 ? (
             <p className="p-4 text-sm text-text-secondary">
-              No client businesses yet. A business appears here once its account sets one up at /account/business.
+              No businesses yet. Add one here, or a customer can set theirs up at /account/business.
             </p>
           ) : (
             <table className="w-full text-left text-sm">
@@ -134,14 +142,14 @@ export default async function PulsePage({ searchParams }: Props) {
                       </Link>
                       <p className="text-xs text-text-secondary">{b.domain}</p>
                     </td>
-                    <td className="px-4 py-3 text-text-secondary">{b.ownerEmail}</td>
+                    <td className="px-4 py-3 text-text-secondary">{b.ownerEmail ?? 'No login'}</td>
                     <td className="px-4 py-3 text-text-secondary">
                       {b.panelSlug ?? <span className="text-amber-800">Custom: {b.customIndustry}</span>}
                       <p className="text-xs">{panelLabel(b)}</p>
                     </td>
                     <td className="px-4 py-3">
                       <Link href={`/dashboard/pulse/${b.id}`} className="text-primary hover:underline">
-                        {b.briefStatus ? BRIEF_LABEL[b.briefStatus] : 'None'}
+                        {b.briefStatus === 'ready' && !b.ownerEmail ? 'Confirm it' : b.briefStatus ? BRIEF_LABEL[b.briefStatus] : 'None'}
                       </Link>
                     </td>
                     <td className="px-4 py-3 text-text-secondary">{b.runs}</td>

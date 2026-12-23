@@ -27,11 +27,14 @@ export async function getBrief(userId: string): Promise<AccountBrief | null> {
 export type ConfirmResult = { ok: true } | { ok: false; error: string }
 
 /**
- * Save what the client confirmed. Offerings they untick move to "not offered",
- * and anything they add is kept in their words.
+ * Save what was confirmed on a brief the caller has already loaded for the
+ * right person. Offerings they untick move to "not offered", and anything
+ * they add is kept in their words.
  */
-export async function confirmBrief(userId: string, userEmail: string, input: ConfirmBriefInput): Promise<ConfirmResult> {
-  const current = await getBrief(userId)
+export async function applyConfirmation(
+  current: AccountBrief | null,
+  input: ConfirmBriefInput
+): Promise<{ ok: true; firstConfirm: boolean; businessId: string } | { ok: false; error: string }> {
   if (!current || !current.brief) return { ok: false, error: 'There is no brief to confirm yet.' }
   if (current.status !== 'ready' && current.status !== 'confirmed') {
     return { ok: false, error: 'We are still reading your site. Try again in a minute.' }
@@ -61,10 +64,17 @@ export async function confirmBrief(userId: string, userEmail: string, input: Con
     .where(eq(businessBrief.id, current.id))
   // A first confirmation, or a change to it, means the questions need drafting again.
   if (firstConfirm || changed) await queuePanelDraft(current.businessId)
+  return { ok: true, firstConfirm, businessId: current.businessId }
+}
+
+/** The signed-in client confirms their own brief; the admin hears about the first time. */
+export async function confirmBrief(userId: string, userEmail: string, input: ConfirmBriefInput): Promise<ConfirmResult> {
+  const result = await applyConfirmation(await getBrief(userId), input)
+  if (!result.ok) return result
 
   const admin = process.env.AEO_ADMIN_EMAIL
-  if (admin && firstConfirm) {
-    const [owned] = await db.select().from(business).where(eq(business.id, current.businessId)).limit(1)
+  if (admin && result.firstConfirm) {
+    const [owned] = await db.select().from(business).where(eq(business.id, result.businessId)).limit(1)
     try {
       await sendEmail({
         to: admin,

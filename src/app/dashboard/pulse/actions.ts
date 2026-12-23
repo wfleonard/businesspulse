@@ -3,7 +3,11 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
+import { readBriefForm, readBusinessForm, type BriefFormState, type BusinessFormState } from '@/lib/account/forms'
+import { businessProfileSchema, confirmBriefSchema } from '@/lib/account/schema'
 import { recordAudit } from '@/lib/audit'
+import { confirmBriefAsAdmin, createManagedBusiness, updateManagedBusiness } from '@/lib/aeo/managed-business'
+import { fieldErrors } from '@/lib/aeo/request-schema'
 import { queueBrief } from '@/lib/aeo/brief-jobs'
 import { approvePanel, queuePanelDraft, savePanelEdits } from '@/lib/aeo/business-panel-jobs'
 import { MAX_BUSINESS_QUESTIONS } from '@/lib/aeo/business-panel'
@@ -56,6 +60,44 @@ function backTo(businessId: string, message: string, isError = false): never {
   redirect(`${path}?${new URLSearchParams({ [isError ? 'error' : 'notice']: message })}`)
 }
 
+/** Add a business with no customer login. Admins only. */
+export async function addManagedBusiness(_prev: BusinessFormState, formData: FormData): Promise<BusinessFormState> {
+  const { user } = await requireAdmin()
+  const values = readBusinessForm(formData)
+  const parsed = businessProfileSchema.safeParse(values)
+  if (!parsed.success) return { errors: fieldErrors(parsed.error), values }
+  const result = await createManagedBusiness(parsed.data)
+  if (!result.ok) return { errors: { [result.field]: result.error }, values }
+  await recordAudit({ userId: user.id, action: 'pulse.business_added', target: result.business.id })
+  backTo(result.business.id, 'Business added. Its site is being read, usually within a few minutes. Then confirm the brief here.')
+}
+
+/** Edit a business with no customer login. Admins only. */
+export async function editManagedBusiness(id: string, _prev: BusinessFormState, formData: FormData): Promise<BusinessFormState> {
+  const { user } = await requireAdmin()
+  const target = z.uuid().parse(id)
+  const values = readBusinessForm(formData)
+  const parsed = businessProfileSchema.safeParse(values)
+  if (!parsed.success) return { errors: fieldErrors(parsed.error), values }
+  const result = await updateManagedBusiness(target, parsed.data)
+  if (!result.ok) return { errors: { [result.field]: result.error }, values }
+  await recordAudit({ userId: user.id, action: 'pulse.business_edited', target })
+  backTo(target, 'Saved. If the website, industry, or service changed, the site is read again and the brief needs confirming.')
+}
+
+/** Confirm a business's brief for it, which drafts its question panel. Admins only. */
+export async function confirmBriefForBusiness(id: string, _prev: BriefFormState, formData: FormData): Promise<BriefFormState> {
+  const { user } = await requireAdmin()
+  const target = z.uuid().parse(id)
+  const values = readBriefForm(formData)
+  const parsed = confirmBriefSchema.safeParse(values)
+  if (!parsed.success) return { errors: fieldErrors(parsed.error), values }
+  const result = await confirmBriefAsAdmin(target, parsed.data)
+  if (!result.ok) return { errors: { form: result.error }, values }
+  await recordAudit({ userId: user.id, action: 'pulse.brief_confirmed', target })
+  backTo(target, 'Brief confirmed. If anything changed, the question panel is being drafted, usually within a few minutes.')
+}
+
 /** Draft the business's panel again from its confirmed brief. Admins only. */
 export async function redraftPanel(formData: FormData): Promise<void> {
   const { user } = await requireAdmin()
@@ -63,7 +105,7 @@ export async function redraftPanel(formData: FormData): Promise<void> {
   if (!parsed.success) throw new Error('Invalid request')
   const result = await queuePanelDraft(parsed.data.businessId)
   await recordAudit({ userId: user.id, action: 'pulse.panel_redraft', target: parsed.data.businessId })
-  if (result === 'no_brief') backTo(parsed.data.businessId, 'The client needs to confirm their brief first.', true)
+  if (result === 'no_brief') backTo(parsed.data.businessId, 'The brief needs to be confirmed first.', true)
   backTo(
     parsed.data.businessId,
     result === 'in_progress' ? 'A draft is already being written.' : 'Queued. The new draft is usually ready within a few minutes.'

@@ -97,6 +97,10 @@ describe('silo: the customer area', () => {
     expect(files.filter((f) => f.endsWith('page.tsx')).length).toBeGreaterThanOrEqual(3)
   })
 
+  it('never uses the admin functions, which take any business id', () => {
+    for (const file of files) expect(readFileSync(file, 'utf8')).not.toMatch(/managed-business|applyConfirmation/)
+  })
+
   it.each(files.map((f) => [path.relative(root, f), f]))('%s checks the session and never queries the database itself', (_, file) => {
     const source = readFileSync(file, 'utf8')
     expect(source).toContain('requireSession()')

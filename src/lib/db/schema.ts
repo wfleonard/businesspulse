@@ -404,9 +404,8 @@ export const business = pgTable(
   'business',
   {
     id: uuid('id').primaryKey().defaultRandom(),
-    /** Unique for now: one business per account. */
+    /** Unique for now: one business per account. Null when the admin set it up with no login. */
     userId: text('user_id')
-      .notNull()
       .unique()
       .references(() => user.id, { onDelete: 'cascade' }),
     name: text('name').notNull(),

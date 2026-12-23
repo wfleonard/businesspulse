@@ -34,7 +34,7 @@ type PanelRow = Awaited<ReturnType<typeof listBusinessPanels>>[number]
 
 function panelSummary(drafting: boolean, editable: PanelRow | null, briefStatus: string | undefined): string {
   if (drafting) return 'Drafting a new version from the confirmed brief. This page updates on its own.'
-  if (!editable) return briefStatus === 'confirmed' ? 'No panel yet.' : 'Drafted once the client confirms their brief.'
+  if (!editable) return briefStatus === 'confirmed' ? 'No panel yet.' : 'Drafted once the brief below is confirmed.'
   const parts = [
     'Version ' + editable.version + ', ' + (editable.status === 'draft' ? 'waiting for your review' : 'approved'),
   ]
@@ -99,9 +99,17 @@ export default async function PulseBusinessPage({ params, searchParams }: Props)
         <h1 className="mt-2 text-2xl font-bold text-dark">{biz.name}</h1>
         <p className="mt-1 text-sm text-text-secondary">
           {biz.domain}
-          {biz.otherDomains.length > 0 && ` + ${biz.otherDomains.join(', ')}`} · {row.ownerName} ({row.ownerEmail}) ·{' '}
+          {biz.otherDomains.length > 0 && ` + ${biz.otherDomains.join(', ')}`} · {row.ownerEmail ? `${row.ownerName} (${row.ownerEmail})` : 'No customer login'} ·{' '}
           {biz.panelSlug ?? `Custom: ${biz.customIndustry}`} · {biz.service} · {biz.city},{' '}
           {stateInfo(biz.state)?.name ?? biz.state}
+          {!row.ownerEmail && (
+            <>
+              {' · '}
+              <Link href={`/dashboard/pulse/${biz.id}/edit`} className="text-primary hover:underline">
+                Edit
+              </Link>
+            </>
+          )}
         </p>
         {typeof notice === 'string' && (
           <p className="mt-4 rounded-md bg-success/10 px-3 py-2 text-sm text-success">{notice}</p>
@@ -166,15 +174,29 @@ export default async function PulseBusinessPage({ params, searchParams }: Props)
             </p>
             {briefRow?.error && <p className="mt-1 text-sm text-danger">{briefRow.error}</p>}
           </div>
-          <form action={rereadSite}>
-            <input type="hidden" name="businessId" value={biz.id} />
-            <ConfirmSubmit
-              message={`Read ${biz.domain} again and write a new brief? The client will be asked to confirm it again. About $1 in AI spend.`}
-              className="border border-border bg-white text-dark hover:bg-gray-50"
-            >
-              Read site again
-            </ConfirmSubmit>
-          </form>
+          <div className="flex flex-wrap gap-3">
+            {brief && (briefRow?.status === 'ready' || briefRow?.status === 'confirmed') && (
+              <Link
+                href={`/dashboard/pulse/${biz.id}/brief`}
+                className={
+                  briefRow.status === 'ready'
+                    ? 'rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary/90'
+                    : 'rounded-md border border-border bg-white px-4 py-2 text-sm font-medium text-dark hover:bg-gray-50'
+                }
+              >
+                {briefRow.status === 'ready' ? 'Confirm brief' : 'Edit brief'}
+              </Link>
+            )}
+            <form action={rereadSite}>
+              <input type="hidden" name="businessId" value={biz.id} />
+              <ConfirmSubmit
+                message={`Read ${biz.domain} again and write a new brief? It has to be confirmed again. About $1 in AI spend.`}
+                className="border border-border bg-white text-dark hover:bg-gray-50"
+              >
+                Read site again
+              </ConfirmSubmit>
+            </form>
+          </div>
         </div>
 
         {brief && (

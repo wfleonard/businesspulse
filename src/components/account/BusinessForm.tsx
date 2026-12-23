@@ -2,21 +2,26 @@
 
 import { useActionState, useState } from 'react'
 import Link from 'next/link'
-import { saveBusinessProfile, type BusinessFormValues } from '@/app/account/actions'
 import { IndustryPicker } from '@/components/aeo/IndustryPicker'
 import { Field, inputClass } from '@/components/auth/AuthShell'
 import { Button } from '@/components/ui/Button'
+import type { BusinessFormState, BusinessFormValues } from '@/lib/account/forms'
 import { CUSTOM_INDUSTRY } from '@/lib/account/schema'
 
 type Props = {
+  action: (prev: BusinessFormState, formData: FormData) => Promise<BusinessFormState>
   initial: BusinessFormValues
   panels: { slug: string; name: string }[]
   states: { code: string; name: string }[]
   isNew: boolean
+  submitLabel?: string
+  /** Where Cancel goes. Defaults to the customer's account, when editing. */
+  cancelHref?: string
 }
 
-export function BusinessForm({ initial, panels, states, isNew }: Props) {
-  const [state, formAction, pending] = useActionState(saveBusinessProfile, null)
+export function BusinessForm({ action, initial, panels, states, isNew, submitLabel, cancelHref }: Props) {
+  const cancel = cancelHref ?? (isNew ? null : '/account')
+  const [state, formAction, pending] = useActionState<BusinessFormState, FormData>(action, null)
   const values = state?.values ?? initial
   const errors = state?.errors ?? {}
   const [industry, setIndustry] = useState(values.industry ?? '')
@@ -106,10 +111,10 @@ export function BusinessForm({ initial, panels, states, isNew }: Props) {
       </div>
       <div className="flex items-center gap-4 pt-2">
         <Button type="submit" disabled={pending}>
-          {pending ? 'Saving…' : isNew ? 'Save my business' : 'Save changes'}
+          {pending ? 'Saving…' : submitLabel ?? (isNew ? 'Save my business' : 'Save changes')}
         </Button>
-        {!isNew && (
-          <Link href="/account" className="text-sm text-text-secondary hover:underline">
+        {cancel && (
+          <Link href={cancel} className="text-sm text-text-secondary hover:underline">
             Cancel
           </Link>
         )}

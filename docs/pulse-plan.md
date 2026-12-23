@@ -79,6 +79,9 @@ assistants read and cite the site, not about Google rankings.
 - **Silo rule:** every customer page and action loads data only through the signed-in
   user's business. Tests check that one customer can never read another's runs, reports,
   orders, or fix requests, by page, action, or ID guessing.
+- **Admin setup:** Dashboard > Pulse > Add business creates a business with no customer login
+  (`business.user_id` null, one per website). The admin edits it and confirms its brief from its
+  page; no customer emails go out for it.
 - **As built (P3):** `/account/business` sets up or edits the profile; "Something else" asks
   what the business does (`business.custom_industry`, for the P7 draft). Snapshots link
   when their email matches the account's (form snapshots only, never outbound

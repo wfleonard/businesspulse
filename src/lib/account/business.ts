@@ -34,12 +34,11 @@ async function resolvePanelSlug(industry: string): Promise<string | null | undef
 
 export type SaveResult = { ok: true; business: Business } | { ok: false; field: string; error: string }
 
-/** Create or update the signed-in user's business, then link their snapshots to it. */
-export async function saveBusiness(userId: string, email: string, input: BusinessProfileInput): Promise<SaveResult> {
+/** The form as business columns, or null if the industry isn't offered. */
+export async function profileValues(input: BusinessProfileInput) {
   const panelSlug = await resolvePanelSlug(input.industry)
-  if (panelSlug === undefined) return { ok: false, field: 'industry', error: 'Choose an industry from the list' }
-
-  const values = {
+  if (panelSlug === undefined) return null
+  return {
     name: input.name,
     domain: input.website,
     otherDomains: input.otherDomains,
@@ -49,6 +48,12 @@ export async function saveBusiness(userId: string, email: string, input: Busines
     city: input.city,
     state: input.state,
   }
+}
+
+/** Create or update the signed-in user's business, then link their snapshots to it. */
+export async function saveBusiness(userId: string, email: string, input: BusinessProfileInput): Promise<SaveResult> {
+  const values = await profileValues(input)
+  if (!values) return { ok: false, field: 'industry', error: 'Choose an industry from the list' }
   const before = await getBusiness(userId)
   const [row] = await db
     .insert(business)
