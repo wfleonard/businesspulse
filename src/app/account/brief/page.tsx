@@ -8,7 +8,7 @@ import { Card } from '@/components/ui/Card'
 import { getBrief } from '@/lib/account/brief'
 import { briefFormProps } from '@/lib/account/forms'
 import { SCOPE_LABEL, SERVICE_SCOPES } from '@/lib/aeo/brief'
-import { requireSession } from '@/lib/session'
+import { isAdmin, requireSession } from '@/lib/session'
 
 export const dynamic = 'force-dynamic'
 
@@ -16,7 +16,8 @@ export const metadata: Metadata = { title: 'Confirm your business | BusinessPuls
 
 /** The client checks what we found on their site before any questions are drafted. */
 export default async function BriefPage() {
-  const { user } = await requireSession()
+  const session = await requireSession()
+  const { user } = session
   const current = await getBrief(user.id)
   if (!current || !current.brief || (current.status !== 'ready' && current.status !== 'confirmed')) redirect('/account')
 
@@ -24,7 +25,7 @@ export default async function BriefPage() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <PublicHeader signedIn />
+      <PublicHeader signedIn admin={isAdmin(session)} />
       <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-10 sm:py-14">
         <Link href="/account" className="text-sm text-primary hover:underline">
           Your account

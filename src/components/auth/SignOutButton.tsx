@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { signOut } from '@/lib/auth-client'
+import { rememberAdmin } from '@/components/site/DashboardLink'
 import { Button } from '@/components/ui/Button'
 
 export function SignOutButton() {
@@ -12,6 +13,7 @@ export function SignOutButton() {
       className="px-2 py-1"
       onClick={async () => {
         await signOut()
+        rememberAdmin(false)
         router.push('/login')
         router.refresh()
       }}

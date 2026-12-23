@@ -9,7 +9,8 @@ import { PULSE_COST_PER_QUESTION_USD } from '@/lib/aeo/business-panel'
 import { listBusinessPanels } from '@/lib/aeo/business-panel-jobs'
 import { DRAFT_CATEGORIES } from '@/lib/aeo/panel-draft'
 import { categoryLabel } from '@/lib/aeo/report'
-import { MONITOR_PLANS, monitorMode } from '@/lib/aeo/monitor-schedule'
+import { PULSE_ENGINES } from '@/lib/aeo/config'
+import { estimateMonitorRunUsd, MONITOR_PLANS, monitorMode } from '@/lib/aeo/monitor-schedule'
 import { getPulseBusiness } from '@/lib/aeo/pulse'
 import { stateInfo } from '@/lib/aeo/states'
 import { requireAdmin } from '@/lib/session'
@@ -156,6 +157,7 @@ export default async function PulseBusinessPage({ params, searchParams }: Props)
               categories={DRAFT_CATEGORIES.map((value) => ({ value, label: categoryLabel(value) }))}
               offerings={briefRow?.confirmed?.offerings ?? []}
               costPerQuestion={PULSE_COST_PER_QUESTION_USD}
+              monitorCostPerQuestion={estimateMonitorRunUsd(1, PULSE_ENGINES.length)}
               monitorTarget={monitoring ? MONITOR_PLANS.professional.questions : undefined}
               action={saveBusinessPanel}
             />

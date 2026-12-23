@@ -27,7 +27,15 @@ export default async function PanelsPage() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-2xl font-bold text-dark">Panels</h1>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <h1 className="text-2xl font-bold text-dark">Panels</h1>
+          <Link
+            href="/dashboard/panels/new"
+            className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary/90"
+          >
+            Add panel
+          </Link>
+        </div>
         <p className="mt-1 text-text-secondary">
           The question sets snapshots ask, by industry. Each snapshot asks {workerConfig().snapshotQuestions} questions
           from its panel&apos;s pool, the same ones every time for the same business. Open a panel to improve it from
@@ -94,7 +102,7 @@ export default async function PanelsPage() {
               const status = STATUS[b.live ? 'live' : b.status]
               return (
                 <tr key={b.slug} className="border-b border-border align-top last:border-0">
-                  <td className="px-4 py-2 text-right text-text-secondary">{b.rank < 1000 ? b.rank : '-'}</td>
+                  <td className="px-4 py-2 text-right text-text-secondary">{b.rank > 0 && b.rank < 1000 ? b.rank : '-'}</td>
                   <td className="px-4 py-2">
                     <Link
                       href={b.live ? `/dashboard/panels/${b.slug}` : `/dashboard/panels/backlog/${b.slug}`}

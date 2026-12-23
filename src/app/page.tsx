@@ -1,3 +1,4 @@
+import { DashboardLink } from '@/components/site/DashboardLink'
 import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
@@ -96,6 +97,7 @@ export default async function Home() {
         <Link href="/login" className="hover:text-dark">
           Sign in
         </Link>
+        <DashboardLink className="hover:text-dark" />
         <p className="saxon-credit w-full" style={{ margin: 0, fontSize: '0.85em', opacity: 0.85 }}>
           <a
             href="https://saxonenterprises.net/"

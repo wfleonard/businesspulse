@@ -9,7 +9,7 @@ import { Card } from '@/components/ui/Card'
 import { currentFixRequest, fixPriceCents } from '@/lib/aeo/fix-requests'
 import { findOwnedPulseRun } from '@/lib/account/business'
 import { loadPulseReport } from '@/lib/aeo/pulse-report-jobs'
-import { requireSession } from '@/lib/session'
+import { isAdmin, requireSession } from '@/lib/session'
 
 export const dynamic = 'force-dynamic'
 
@@ -22,7 +22,8 @@ type Props = {
 
 /** A client's own Pulse report. Private: only the business's signed-in owner gets past the lookup. */
 export default async function AccountReportPage({ params, searchParams }: Props) {
-  const { user } = await requireSession()
+  const session = await requireSession()
+  const { user } = session
   const { publicId } = await params
   const runId = await findOwnedPulseRun(user.id, publicId)
   if (!runId) notFound()
@@ -31,7 +32,7 @@ export default async function AccountReportPage({ params, searchParams }: Props)
     // The run is theirs but hasn't finished: show where it stands, not a 404.
     return (
       <div className="flex min-h-screen flex-col">
-        <PublicHeader signedIn />
+        <PublicHeader signedIn admin={isAdmin(session)} />
         <AutoRefresh seconds={30} />
         <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10 sm:py-14">
           <Link href="/account" className="text-sm text-primary hover:underline">
@@ -54,7 +55,7 @@ export default async function AccountReportPage({ params, searchParams }: Props)
 
   return (
     <div className="flex min-h-screen flex-col">
-      <PublicHeader signedIn />
+      <PublicHeader signedIn admin={isAdmin(session)} />
       {writing && <AutoRefresh seconds={20} />}
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10 sm:py-14">
         <Link href="/account" className="text-sm text-primary hover:underline">

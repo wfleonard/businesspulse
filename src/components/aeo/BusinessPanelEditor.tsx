@@ -18,6 +18,8 @@ type Props = {
   costPerQuestion: number
   /** Show the Monitor checkboxes (BP_MONITOR is admin or on), aiming for this many. */
   monitorTarget?: number
+  /** Cost of one monitored question on every assistant. */
+  monitorCostPerQuestion?: number
   action: (formData: FormData) => Promise<void>
 }
 
@@ -59,6 +61,11 @@ export function BusinessPanelEditor(props: Props) {
 
   const shown =
     filter === '__monitored' ? questions.filter((q) => q.baseline) : filter ? questions.filter((q) => q.c === filter || q.offering === filter) : questions
+  const tickable = shown.filter((q) => !q.drop)
+  const setMonitored = (baseline: boolean) => {
+    const keys = new Set(tickable.map((q) => q.key))
+    setQuestions((list) => list.map((q) => (keys.has(q.key) ? { ...q, baseline } : q)))
+  }
   const label = (value: string) => props.categories.find((c) => c.value === value)?.label ?? value
 
   return (
@@ -73,7 +80,7 @@ export function BusinessPanelEditor(props: Props) {
         </span>
         {props.monitorTarget !== undefined && (
           <span className={cn('font-medium', monitored === props.monitorTarget ? 'text-success' : 'text-amber-700')}>
-            {monitored} monitored (aim for {props.monitorTarget})
+            {monitored} monitored (aim for {props.monitorTarget}) · about ${(monitored * (props.monitorCostPerQuestion ?? 0)).toFixed(2)} a monitor run
           </span>
         )}
         <label className="flex items-center gap-2 text-text-secondary">
@@ -97,6 +104,26 @@ export function BusinessPanelEditor(props: Props) {
             </optgroup>
           </select>
         </label>
+        {props.monitorTarget !== undefined && (
+          <span className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => setMonitored(true)}
+              disabled={tickable.every((q) => q.baseline)}
+              className="rounded-md border border-border px-2 py-1 text-dark hover:bg-gray-50 disabled:opacity-50"
+            >
+              {filter ? 'Tick Monitor on these' : 'Tick Monitor on all'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setMonitored(false)}
+              disabled={!tickable.some((q) => q.baseline)}
+              className="rounded-md border border-border px-2 py-1 text-dark hover:bg-gray-50 disabled:opacity-50"
+            >
+              {filter ? 'Untick these' : 'Untick all'}
+            </button>
+          </span>
+        )}
       </div>
 
       <ol className="space-y-3">

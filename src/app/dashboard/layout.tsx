@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { requireAdmin } from '@/lib/session'
+import { RememberAdmin } from '@/components/site/DashboardLink'
 import { SignOutButton } from '@/components/auth/SignOutButton'
 
 export default async function DashboardLayout({
@@ -11,6 +12,7 @@ export default async function DashboardLayout({
 
   return (
     <div className="min-h-screen">
+      <RememberAdmin admin />
       <header className="border-b border-border bg-white">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
           <div className="flex items-center gap-6">
@@ -18,6 +20,9 @@ export default async function DashboardLayout({
               BusinessPulse
             </Link>
             <nav className="flex items-center gap-4 text-sm text-text-secondary">
+              <Link href="/dashboard" className="hover:text-dark">
+                Dashboard
+              </Link>
               <Link href="/dashboard/aeo" className="hover:text-dark">
                 Leads
               </Link>

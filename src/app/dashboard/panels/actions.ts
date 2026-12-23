@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
 import {
+  addBacklogEntry,
   dismissDomains,
   getBacklogEntry,
   getPanel,
@@ -28,6 +29,8 @@ export type PanelFormState = {
   message?: string
   error?: string
   problems?: string[]
+  /** What was typed, so a form with an error keeps it. */
+  values?: Record<string, string>
 }
 
 const slugSchema = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
@@ -153,6 +156,26 @@ export async function togglePanelActive(formData: FormData): Promise<void> {
   }
   revalidatePath('/dashboard/panels')
   revalidatePath(`/dashboard/panels/${parsed.data.slug}`)
+}
+
+/** Start a generic panel for an industry, then open it to draft. */
+export async function addPanel(_previous: PanelFormState, formData: FormData): Promise<PanelFormState> {
+  const { user } = await requireAdmin()
+  const values = Object.fromEntries(['name', 'buyers', 'guidance'].map((f) => [f, String(formData.get(f) ?? '')]))
+  const parsed = z
+    .object({
+      name: z.string().trim().min(3, 'Give the panel a name.').max(100, 'Keep the name under 100 characters.'),
+      buyers: z.string().trim().min(3, 'Say who buys from this kind of business.').max(300, 'Keep the buyers under 300 characters.'),
+      guidance: z.string().trim().max(2000, 'Keep the direction under 2,000 characters.'),
+    })
+    .safeParse(values)
+  if (!parsed.success) return { error: parsed.error.issues[0].message, values }
+
+  const result = await addBacklogEntry(parsed.data)
+  if (!result.ok) return { error: result.error, values }
+  if (!result.existing) await recordAudit({ userId: user.id, action: 'aeo.panel_added', target: result.slug })
+  revalidatePath('/dashboard/panels')
+  redirect(`/dashboard/panels/backlog/${result.slug}`)
 }
 
 /** Ask Claude for a draft of a backlog panel. Replaces any earlier draft. */

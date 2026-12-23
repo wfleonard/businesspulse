@@ -37,7 +37,8 @@ export default async function BacklogEntryPage({ params }: Props) {
         <div className="mt-2 flex flex-wrap items-start justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold text-dark">
-              #{entry.rank} {entry.name}
+              {entry.rank > 0 && entry.rank < 1000 && `#${entry.rank} `}
+              {entry.name}
             </h1>
             <p className="mt-1 text-text-secondary">{entry.buyers}</p>
             <p className="mt-1 text-sm text-text-secondary">{entry.rationale}</p>

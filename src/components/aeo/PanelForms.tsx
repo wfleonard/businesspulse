@@ -2,6 +2,7 @@
 
 import { useActionState } from 'react'
 import {
+  addPanel,
   applyPanelSuggestions,
   draftBacklogPanel,
   publishBacklogDraft,
@@ -190,6 +191,47 @@ export function RenameForm({ slug, version, name }: { slug: string; version: num
         </button>
       </div>
       <FormStatus state={state} />
+    </form>
+  )
+}
+
+/** Name a generic panel and who buys, before drafting it. */
+export function AddPanelForm() {
+  const [state, action, pending] = useActionState<PanelFormState, FormData>(addPanel, {})
+  const values = state.values ?? {}
+  return (
+    // Keyed on what was sent, so the fields remount with it after an error.
+    <form key={JSON.stringify(values)} action={action} className="space-y-4">
+      <div>
+        <label htmlFor="name" className="mb-1 block text-sm font-medium text-dark">
+          Kind of business
+        </label>
+        <input id="name" name="name" required maxLength={100} defaultValue={values.name} className={inputClass} placeholder="For example: Commercial cleaning" />
+      </div>
+      <div>
+        <label htmlFor="buyers" className="mb-1 block text-sm font-medium text-dark">
+          Who buys from them
+        </label>
+        <input
+          id="buyers"
+          name="buyers"
+          required
+          maxLength={300}
+          defaultValue={values.buyers}
+          className={inputClass}
+          placeholder="For example: office managers, medical practices, property managers"
+        />
+      </div>
+      <div>
+        <label htmlFor="guidance" className="mb-1 block text-sm font-medium text-dark">
+          Direction for Claude <span className="font-normal text-text-secondary">(optional)</span>
+        </label>
+        <textarea id="guidance" name="guidance" rows={3} maxLength={2000} defaultValue={values.guidance} className={inputClass} />
+      </div>
+      <FormStatus state={state} />
+      <button type="submit" disabled={pending} className={buttonClass}>
+        {pending ? 'Adding…' : 'Add panel'}
+      </button>
     </form>
   )
 }

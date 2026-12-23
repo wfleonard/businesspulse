@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, or, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import {
   aeoPanel,
@@ -8,6 +8,7 @@ import {
   aeoRun,
   type AeoPanelDraft,
 } from '@/lib/db/schema'
+import { industrySlug } from './panel-demand'
 import { contentKey, describeChange, type PanelContent, type PanelRunRow } from './panel-content'
 
 /**
@@ -220,6 +221,52 @@ export async function getBacklogEntry(slug: string): Promise<BacklogRow | null> 
     .where(eq(aeoPanelBacklog.slug, slug))
     .limit(1)
   return row ? { ...row.entry, live: row.panelId !== null } : null
+}
+
+export type AddPanelResult = { ok: true; slug: string; existing: boolean } | { ok: false; error: string }
+
+/**
+ * Start an industry panel as a backlog entry, ready to draft. A name already
+ * in the backlog opens that entry, filling in only what it was missing.
+ */
+export async function addBacklogEntry(input: { name: string; buyers: string; guidance: string }): Promise<AddPanelResult> {
+  const name = input.name.replace(/\s+/g, ' ').trim()
+  const slug = industrySlug(name)
+  if (slug.length < 3) return { ok: false, error: 'Give the panel a longer name.' }
+
+  // Slugs don't always follow names, so match on either.
+  const [live] = await db
+    .select({ name: aeoPanel.name, isActive: aeoPanel.isActive })
+    .from(aeoPanel)
+    .where(or(eq(aeoPanel.slug, slug), sql`lower(${aeoPanel.name}) = ${name.toLowerCase()}`))
+    .limit(1)
+  if (live) {
+    return { ok: false, error: `There is already a panel named "${live.name}"${live.isActive ? '' : ' (inactive)'}. Open it from the Panels page.` }
+  }
+
+  const [listed] = await db
+    .select({ slug: aeoPanelBacklog.slug })
+    .from(aeoPanelBacklog)
+    .where(sql`lower(${aeoPanelBacklog.name}) = ${name.toLowerCase()}`)
+    .limit(1)
+  // Rank 0 lists it ahead of the seeded ranking.
+  const [created] = await db
+    .insert(aeoPanelBacklog)
+    .values({ slug: listed?.slug ?? slug, name, rank: 0, buyers: input.buyers, guidance: input.guidance, rationale: 'Added in the dashboard.' })
+    .onConflictDoNothing({ target: aeoPanelBacklog.slug })
+    .returning({ slug: aeoPanelBacklog.slug })
+  if (created) return { ok: true, slug: created.slug, existing: false }
+
+  const existing = listed?.slug ?? slug
+  await db
+    .update(aeoPanelBacklog)
+    .set({
+      buyers: sql`case when ${aeoPanelBacklog.buyers} = '' then ${input.buyers} else ${aeoPanelBacklog.buyers} end`,
+      guidance: sql`case when ${aeoPanelBacklog.guidance} = '' then ${input.guidance} else ${aeoPanelBacklog.guidance} end`,
+      updatedAt: new Date(),
+    })
+    .where(eq(aeoPanelBacklog.slug, existing))
+  return { ok: true, slug: existing, existing: true }
 }
 
 export async function updateBacklogEntry(

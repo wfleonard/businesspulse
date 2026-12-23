@@ -1,13 +1,14 @@
 import Image from 'next/image'
 import Link from 'next/link'
+import { DashboardLink } from './DashboardLink'
 
 /**
  * Header for public pages and the client's account. Public pages don't look up
  * the session (it would stop them being cached), so they show "Sign in", which
  * sends a signed-in visitor on to their account. Account pages know the
- * visitor is signed in and pass `signedIn`.
+ * visitor is signed in and pass `signedIn` and `admin`.
  */
-export function PublicHeader({ signedIn = false }: { signedIn?: boolean }) {
+export function PublicHeader({ signedIn = false, admin }: { signedIn?: boolean; admin?: boolean }) {
   return (
     <header className="border-b border-border bg-white">
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3">
@@ -27,6 +28,7 @@ export function PublicHeader({ signedIn = false }: { signedIn?: boolean }) {
           <Link href="/pulse" className="text-text-secondary hover:text-dark">
             Pulse
           </Link>
+          <DashboardLink admin={admin} className="text-text-secondary hover:text-dark" />
           {signedIn ? (
             <Link href="/account" className="text-text-secondary hover:text-dark">
               Your account
