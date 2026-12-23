@@ -234,6 +234,8 @@ php panel/panel.php job --in=/tmp/aeo/{runId}.job.json --out=/tmp/aeo/{runId}.re
 }
 ```
 
+`own_cited` is true when the answer links to the business's site. A site that only came up
+in the assistant's search doesn't count (before December 23, 2026, it did).
 `other_domains` is optional: other sites the business runs. A citation of any of them
 counts as `own_cited`, and none of them is ever listed as a rival. Each must be a
 hostname or the job is rejected; at most 10. Only admin prospect snapshots set it, on

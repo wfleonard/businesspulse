@@ -1,4 +1,5 @@
 import type { AeoRival, AeoSource } from '@/lib/db/schema'
+import { inDomains, linkedHosts } from './links'
 import { ENGINE_LABELS } from './pulse-report'
 import { compareCategories } from './report'
 import { compareToPrevious, isUsable, mentions } from './visibility'
@@ -96,32 +97,6 @@ export function answersHref(base: string, run: string, filter: Partial<AnswerFil
     if (filter.as && filter.as !== 'cited') q.set('as', filter.as)
   }
   return `${base}/answers?${q}`
-}
-
-export function hostOf(url: string): string | null {
-  try {
-    return new URL(url).hostname.toLowerCase().replace(/^www\./, '')
-  } catch {
-    return null
-  }
-}
-
-export function inDomains(host: string, domains: readonly string[]): boolean {
-  return domains.some((d) => host === d || host.endsWith(`.${d}`))
-}
-
-/** Sites the answer links to. */
-export function linkedHosts(r: Pick<AnswerRow, 'sources'>): string[] {
-  return [...new Set(r.sources.filter((s) => s.cited).map((s) => hostOf(s.url)).filter((h): h is string => Boolean(h)))]
-}
-
-/**
- * True when the answer links to one of the business's own sites. Stricter than
- * the panel's own_cited, which also counts a site that only came up in the
- * assistant's search (nearly always the case for Claude, which rarely links).
- */
-export function linksToOwn(r: Pick<AnswerRow, 'sources'>, own: readonly string[]): boolean {
-  return linkedHosts(r).some((h) => inDomains(h, own))
 }
 
 function matchesShow(r: AnswerRow, show: Show): boolean {

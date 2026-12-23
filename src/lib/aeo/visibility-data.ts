@@ -3,9 +3,10 @@ import { and, desc, eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { db } from '@/lib/db'
 import { aeoResult, aeoRun, businessCompetitor, businessPanel, runAnalysis, visibilityScore } from '@/lib/db/schema'
+import { linksToOwn } from './links'
 import { getMonitorSchedule } from './monitor-runs'
 import { SCORE_VERSION } from './visibility'
-import { linksToOwn, orderAnswers, type AnswerRow, type RunRow } from './visibility-view'
+import { orderAnswers, type AnswerRow, type RunRow } from './visibility-view'
 
 /**
  * Reads for the visibility dashboard. Each takes a business id that the caller

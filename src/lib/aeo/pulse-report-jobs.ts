@@ -4,7 +4,7 @@ import { db } from '@/lib/db'
 import { aeoResult, aeoRun, business, businessBrief, businessPanel, pulseReport, user } from '@/lib/db/schema'
 import { sendEmail } from '@/lib/email/provider'
 import { FixError, writeFixes, type FixCall } from './fixes'
-import { buildPulseReport, buildTrend, type PulseResultInput } from './pulse-report'
+import { buildPulseReport, buildTrend, comparablePrevious, type PulseResultInput } from './pulse-report'
 import { checkSite, type SiteCheck } from './site-checks'
 
 /**
@@ -63,11 +63,18 @@ export async function loadPulseReport(runId: string) {
   const seller = sellerFromBrief(row.brief)
   const offerings = new Map((row.panel?.questions ?? []).map((q) => [q.q, q.offering]))
   const directoryDomains = row.panel?.directoryDomains ?? []
-  const summary = buildPulseReport(await resultsFor(runId), { offerings, directoryDomains, seller })
+  const results = await resultsFor(runId)
+  const summary = buildPulseReport(results, { offerings, directoryDomains, seller })
 
   // The business's previous finished Pulse run, for the trend.
   const [previous] = await db
-    .select({ id: aeoRun.id, createdAt: aeoRun.createdAt, businessPanelId: aeoRun.businessPanelId })
+    .select({
+      id: aeoRun.id,
+      createdAt: aeoRun.createdAt,
+      businessPanelId: aeoRun.businessPanelId,
+      domain: aeoRun.domain,
+      otherDomains: aeoRun.otherDomains,
+    })
     .from(aeoRun)
     .where(
       and(
@@ -79,8 +86,14 @@ export async function loadPulseReport(runId: string) {
     )
     .orderBy(desc(aeoRun.createdAt))
     .limit(1)
+  const before = previous
+    ? comparablePrevious(
+        { results, own: [row.run.domain, ...row.run.otherDomains] },
+        { results: await resultsFor(previous.id), own: [previous.domain, ...previous.otherDomains] }
+      )
+    : []
   const trend = previous
-    ? buildTrend(summary, buildPulseReport(await resultsFor(previous.id), { offerings, directoryDomains, seller }), {
+    ? buildTrend(summary, buildPulseReport(before, { offerings, directoryDomains, seller }), {
         previousDate: previous.createdAt,
         samePanel: Boolean(previous.businessPanelId) && previous.businessPanelId === row.run.businessPanelId,
       })

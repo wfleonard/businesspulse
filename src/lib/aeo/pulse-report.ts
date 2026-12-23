@@ -1,4 +1,5 @@
 import { categoryLabel, cleanAnswer, compareCategories, verdictOf, type ReportResultInput, type Verdict } from './report'
+import { linksToOwn } from './links'
 
 /**
  * The Pulse report a client reads in their account (docs/pulse-plan.md §4.4).
@@ -168,6 +169,20 @@ export function buildPulseReport(
     rivals,
     questions,
   }
+}
+
+/**
+ * The previous run's results, counted the way the current run was. Until
+ * December 23, 2026, a site that only came up in the assistant's search was
+ * stored as cited. A run that still holds such citations is compared as
+ * stored; for any later run, the previous one keeps only linked citations.
+ */
+export function comparablePrevious(
+  now: { results: PulseResultInput[]; own: readonly string[] },
+  previous: { results: PulseResultInput[]; own: readonly string[] }
+): PulseResultInput[] {
+  if (now.results.some((r) => r.ownCited && !linksToOwn(r, now.own))) return previous.results
+  return previous.results.map((r) => ({ ...r, ownCited: r.ownCited && linksToOwn(r, previous.own) }))
 }
 
 /** Compare a run with the business's previous Pulse run. */

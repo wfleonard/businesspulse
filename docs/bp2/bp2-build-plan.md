@@ -168,10 +168,12 @@ warned against; a competitor counts as recommended only as an option whose name 
 answer. Competitors are matched by website, so one recommended without its site among the
 answer's sources isn't counted. `business_competitor` holds only the sites someone removed
 or put back; `first_seen_run_id` is left for M5.
-**Citations in monitoring count only answers that link to the site.** The panel's
-`own_cited`, which Pulse reports and snapshots use, also counts a site that only came up in
-the assistant's search. For businesses with a single site, all 9 citations on record from
-Claude (December 23) were unlinked. No monitor runs existed yet, so no baseline changed.
+**Citations count only answers that link to the site,** in monitoring and, from later on
+December 23, in new Pulse reports and snapshots. Until then the panel's `own_cited` also
+counted a site that only came up in the assistant's search. All 9 citations on record from
+Claude were unlinked; every one from the other assistants was linked. No monitor runs
+existed yet, so no baseline changed. Past Pulse reports keep their numbers; a new report's
+trend recounts the previous one by the new rule.
 
 **Total:** about two to three weeks of build, then the beta keeps running.
 

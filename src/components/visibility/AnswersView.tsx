@@ -4,10 +4,10 @@ import { ENGINE_LABELS, pulseCategoryLabel } from '@/lib/aeo/pulse-report'
 import { cleanAnswer } from '@/lib/aeo/report'
 import { monitoringSummary, type RunDetail } from '@/lib/aeo/visibility-data'
 import { isUsable, mentions } from '@/lib/aeo/visibility'
+import { linkedHosts } from '@/lib/aeo/links'
 import {
   answersHref,
   filterAnswers,
-  linkedHosts,
   readAnswerFilter,
   SHOWS,
   type AnswerFilter,

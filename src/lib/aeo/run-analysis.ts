@@ -3,7 +3,7 @@ import { db } from '@/lib/db'
 import { aeoResult, aeoRun, business, businessPanel, runAnalysis, visibilityScore } from '@/lib/db/schema'
 import { DEFAULT_RECOMMEND_MODEL, EXTRACTOR_VERSION, extractRecommendation, RecommendError, type RecommendCall } from './recommend'
 import { cohortKey, SCORE_VERSION, scoreRun, type ScoredResult } from './visibility'
-import { linksToOwn } from './visibility-view'
+import { linksToOwn } from './links'
 
 /**
  * After a monitor run finishes: the recommendation pass over each answer, then

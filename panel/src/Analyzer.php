@@ -6,7 +6,7 @@ namespace Saxon\Panel;
 /**
  * Turns one engine answer into the four facts that matter:
  *
- *   own_cited      the client's own site was a source          <- the goal
+ *   own_cited      the answer links to the client's own site   <- the goal
  *   name_mentioned the brand was named in the prose            <- partial credit
  *   directory_only reachable only through someone else's list  <- renting, not owning
  *   rivals         whose sites got cited instead               <- the sales weapon
@@ -49,8 +49,12 @@ final class Analyzer
             if ($host === '') { continue; }
 
             if ($this->inList($host, $this->ownDomains)) {
-                $ownCited = true;
-                $ownRank ??= $position;
+                // A site that only came up in the assistant's search isn't cited:
+                // the buyer never sees it. Claude reports many such sources.
+                if (!empty($src['cited'])) {
+                    $ownCited = true;
+                    $ownRank ??= $position;
+                }
                 continue;
             }
 
@@ -78,7 +82,7 @@ final class Analyzer
             'own_rank'       => $ownRank,
             'name_mentioned' => $nameMentioned,
             // All three conditions are load-bearing: the brand was named, their
-            // own site was NOT a source, and a directory WAS — so the mention
+            // own site was NOT cited, and a directory was a source — so the mention
             // most likely came through someone else's listing.
             //
             // Requiring $nameMentioned matters. A directory domain merely

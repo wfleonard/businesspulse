@@ -1,6 +1,6 @@
 /** @jest-environment node */
 import { buildFixUserContent, cleanFixes, writeFixes, type FixCall } from '../fixes'
-import { buildPulseReport, buildTrend, pulseCategoryLabel, type PulseResultInput } from '../pulse-report'
+import { buildPulseReport, buildTrend, comparablePrevious, pulseCategoryLabel, type PulseResultInput } from '../pulse-report'
 import { blockedAgents, checkSite, hasMetaDescription, jsonLdTypes } from '../site-checks'
 
 const row = (engine: string, query: string, category: string, over: Partial<PulseResultInput> = {}): PulseResultInput => ({
@@ -79,6 +79,21 @@ describe('buildTrend', () => {
     const same = buildTrend(now, before, { previousDate: new Date('2026-10-01'), samePanel: true })
     expect(same).toMatchObject({ previousCited: 1, gained: ['where to buy a guadalupe canvas'], lost: ['guadalupe canvas price'] })
     expect(buildTrend(now, before, { previousDate: new Date(), samePanel: false })).toMatchObject({ gained: [], lost: [] })
+  })
+})
+
+describe('comparablePrevious', () => {
+  const own = ['mine.com']
+  const linked = row('openai', 'q1', 'cost', { ownCited: true, sources: [{ url: 'https://www.mine.com/a', title: '', cited: true }] })
+  const searchedOnly = row('claude', 'q1', 'cost', { ownCited: true, sources: [{ url: 'https://mine.com/', title: '', cited: false }] })
+  const cited = (rows: PulseResultInput[]) => rows.map((r) => r.ownCited)
+
+  it('keeps only linked citations when the current run counts links', () => {
+    expect(cited(comparablePrevious({ results: [linked], own }, { results: [linked, searchedOnly], own }))).toEqual([true, false])
+  })
+
+  it('leaves the comparison alone on a report counted the old way', () => {
+    expect(cited(comparablePrevious({ results: [searchedOnly], own }, { results: [linked, searchedOnly], own }))).toEqual([true, true])
   })
 })
 

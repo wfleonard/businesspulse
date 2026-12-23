@@ -349,6 +349,13 @@ $v4 = $an->analyze(['answer' => '', 'sources' => [
     ['url' => 'https://blog.eastcoastutility.com/post', 'title' => 'B', 'cited' => true]]]);
 $check('subdomain counts as own', $v4['own_cited'], true);
 
+$v4b = $an->analyze(['answer' => 'East Coast Utility is one option.', 'sources' => [
+    ['url' => 'https://eastcoastutility.com/', 'title' => 'E', 'cited' => false],
+    ['url' => 'https://www.yelp.com/biz/ecu', 'title' => 'Yelp', 'cited' => true]]]);
+$check('own site found but not linked is not cited', [$v4b['own_cited'], $v4b['own_rank']], [false, null]);
+$check('...is directory-only when named beside a directory', $v4b['directory_only'], true);
+$check('...and is not a rival', $v4b['rivals'], []);
+
 // A business with a second site: a subdomain of that one counts too, and an
 // unrelated host whose name merely ends the same way does not.
 $twoSites = new Analyzer(['other_domains' => ['ecu-hdd.com']] + $client);

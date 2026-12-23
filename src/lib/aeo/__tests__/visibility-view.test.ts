@@ -2,6 +2,7 @@
 jest.mock('server-only', () => ({}))
 process.env.DATABASE_URL ??= 'postgres://test:test@localhost:5432/test'
 
+import { linksToOwn } from '../links'
 import { canSeeVisibility } from '../monitor-schedule'
 import { monitorRunQuery, competitorSchema } from '../visibility-data'
 import {
@@ -12,7 +13,6 @@ import {
   countAnswers,
   filterAnswers,
   latestState,
-  linksToOwn,
   NO_FILTER,
   orderAnswers,
   readAnswerFilter,

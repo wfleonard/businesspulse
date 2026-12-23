@@ -133,8 +133,8 @@ export async function MonitoringCard({ businessId, monitored }: { businessId: st
             <tr>
               <th className="py-1 font-medium">Slot</th>
               <th className="py-1 font-medium">Status</th>
-              <th className="py-1 font-medium" title="Questions where the business's site came up in at least one assistant's sources, linked or not">
-                In sources
+              <th className="py-1 font-medium" title="Questions where at least one assistant linked to the business's site">
+                Cited
               </th>
               <th className="py-1 font-medium" title="AI Visibility Index v1: 0.33 mentions + 0.28 recommendations + 0.22 citations + 0.17 prominence">
                 AVI
