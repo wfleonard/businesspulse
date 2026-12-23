@@ -1,6 +1,6 @@
 # BusinessPulse 2.0 — build plan for this codebase
 
-**Status:** decisions D1–D9 approved December 14, 2026 · M1 and M2 built December 14 · BP2-01 in `docs/PROJECTS.md`
+**Status:** decisions D1–D9 approved December 14, 2026 · M1 and M2 built December 14, M3 December 23 · BP2-01 in `docs/PROJECTS.md`
 **Turns into code:** the [technical requirements](BusinessPulse-2.0-Technical-Requirements-and-System-Architecture.md)
 and the [90-day backlog](BusinessPulse-2.0-90-Day-MVP-Backlog.md). **Builds on:**
 `pulse-plan.md` and `business-panel-plan.md`, both built.
@@ -156,6 +156,22 @@ assistant's model, and the extractor and score versions; the Monitoring card sho
 change from the last run with the same key and marks a new baseline. Finished monitor
 runs without scores are picked up by the snapshot worker's sweep. Provider request IDs
 and search mode (BP2-06) need a change to the PHP panel and are left for later.
+
+**As built (M3, December 23):** migration 0034 adds `business_competitor` and
+`aeo_result.rec_rivals`. `/account/visibility` shows the score, its trend with a table,
+and, for any check, results by assistant and question type, competitors, and the sites
+answers link to. Every count opens `/account/visibility/answers` with the filter that
+counted it. Admins see the same dashboard for any business from its Monitoring card. The
+customer page is open to admins only until `BP_MONITOR=on`. The answer check
+(`rec-v2`) now also labels each competitor the answer names as an option, a source, or
+warned against; a competitor counts as recommended only as an option whose name is in the
+answer. Competitors are matched by website, so one recommended without its site among the
+answer's sources isn't counted. `business_competitor` holds only the sites someone removed
+or put back; `first_seen_run_id` is left for M5.
+**Citations in monitoring count only answers that link to the site.** The panel's
+`own_cited`, which Pulse reports and snapshots use, also counts a site that only came up in
+the assistant's search. For businesses with a single site, all 9 citations on record from
+Claude (December 23) were unlinked. No monitor runs existed yet, so no baseline changed.
 
 **Total:** about two to three weeks of build, then the beta keeps running.
 

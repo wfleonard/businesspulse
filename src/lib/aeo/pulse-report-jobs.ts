@@ -36,6 +36,12 @@ async function resultsFor(runId: string): Promise<PulseResultInput[]> {
   return rows
 }
 
+/** The same call from a business's stored brief, for pages that don't load a report. */
+export function sellerFromBrief(brief: Pick<typeof businessBrief.$inferSelect, 'brief' | 'confirmed'> | null): boolean {
+  const area = brief?.brief?.serviceArea
+  return isSeller(brief?.confirmed?.scope ?? area?.scope, area?.sellsOnline ?? false, area?.visitsCustomers ?? false)
+}
+
 /** A seller ships to buyers; a service business goes to them. It changes how question types read. */
 export function isSeller(scope: string | undefined, sellsOnline: boolean, visitsCustomers: boolean): boolean {
   return scope === 'national' || scope === 'international' || (sellsOnline && !visitsCustomers)
@@ -54,8 +60,7 @@ export async function loadPulseReport(runId: string) {
     .limit(1)
   if (!row || row.run.status !== 'done') return null
 
-  const area = row.brief?.brief?.serviceArea
-  const seller = isSeller(row.brief?.confirmed?.scope ?? area?.scope, area?.sellsOnline ?? false, area?.visitsCustomers ?? false)
+  const seller = sellerFromBrief(row.brief)
   const offerings = new Map((row.panel?.questions ?? []).map((q) => [q.q, q.offering]))
   const directoryDomains = row.panel?.directoryDomains ?? []
   const summary = buildPulseReport(await resultsFor(runId), { offerings, directoryDomains, seller })

@@ -116,6 +116,18 @@ describe('silo: the customer area', () => {
     }
   })
 
+  it('opens the visibility dashboard only for the business loaded from the session', () => {
+    const visibility = files.filter((f) => f.includes('/visibility/'))
+    expect(visibility).toHaveLength(3)
+    for (const file of visibility) {
+      const source = readFileSync(file, 'utf8')
+      expect(source).toContain('const owned = await getBusiness(user.id)')
+      expect(source).toContain('canSeeVisibility(')
+      for (const call of source.matchAll(/\b(loadMonitorRun|setCompetitor|listScoredRuns)\(([^,)]*)/g)) expect(call[2].trim()).toBe('owned.id')
+      for (const prop of source.matchAll(/business=\{\{ id: ([\w.]+)/g)) expect(prop[1]).toBe('owned.id')
+    }
+  })
+
   it('loads account data only by the session user', () => {
     for (const file of files) {
       const source = readFileSync(file, 'utf8')

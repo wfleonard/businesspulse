@@ -58,9 +58,9 @@ M1 to M6. The backlog projects map onto them below; some are deferred or dropped
 | BP2-07 | Plan configuration: Monitor $49, Professional $99 | MVP-15 | M1 limits, M4 prices | Limits built; prices in M4 |
 | BP2-08 | Recommendation detection on stored answers | MVP-16 | M2 | Built December 14 |
 | BP2-09 | AVI v1, coverage, cohort-matched trends | MVP-17 | M2 | Built December 14 |
-| BP2-10 | Read endpoints | MVP-18 | Server-side reads in M3; no public API | Changed |
+| BP2-10 | Read endpoints | MVP-18 | Server-side reads in M3; no public API | Built December 23 |
 | BP2-11 | Eight-week beta on the five own businesses | MVP-19, 20 | Starts at M1; methodology page in M6 | Ready to start (needs `BP_MONITOR=admin`) |
-| BP2-12 | Customer dashboard with evidence drill-down | MVP-21 | M3 | Not started |
+| BP2-12 | Customer dashboard with evidence drill-down | MVP-21 | M3 | Built December 23 |
 | BP2-13 | Stripe subscriptions | MVP-22, 23, 24 | M4 | Not started |
 | BP2-14 | Admin MRR and AI spend per business | MVP-25 | M6 | Not started |
 | BP2-15 | Monthly PDF report | MVP-26 | Deferred; the account page is the report | Deferred |

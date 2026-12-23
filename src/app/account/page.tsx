@@ -11,6 +11,8 @@ import { PulseCard } from '@/components/account/PulseCard'
 import { currentFixRequest } from '@/lib/aeo/fix-requests'
 import { approvedBusinessPanel } from '@/lib/aeo/business-panel-jobs'
 import { loadPulseFacts, pulsePriceCents, pulseState, stripeConfigured } from '@/lib/aeo/payments'
+import { canSeeVisibility } from '@/lib/aeo/monitor-schedule'
+import { hasMonitoring } from '@/lib/aeo/visibility-data'
 import { activePanels } from '@/lib/aeo/requests'
 import { stateInfo } from '@/lib/aeo/states'
 import { isAdmin, requireSession } from '@/lib/session'
@@ -49,6 +51,7 @@ export default async function AccountPage({ searchParams }: Props) {
   ])
   const reading = brief?.status === 'queued' || brief?.status === 'reading'
   const pulse = owned ? pulseState(await loadPulseFacts(owned.id)) : null
+  const monitored = owned && canSeeVisibility(isAdmin(session)) ? await hasMonitoring(owned.id) : false
   const fix = owned ? await currentFixRequest(user.id) : null
   // Just back from Stripe: the webhook may still be on its way, so keep checking.
   const justPaid = params.paid === '1' && pulse?.kind !== 'running'
@@ -203,6 +206,18 @@ export default async function AccountPage({ searchParams }: Props) {
         {owned && fix && <FixCard request={fix} paymentsReady={stripeConfigured()} />}
 
         {owned && pulse && <PulseCard state={pulse} priceCents={pulsePriceCents()} paymentsReady={stripeConfigured()} />}
+
+        {monitored && (
+          <Card className="mt-6">
+            <h2 className="text-lg font-semibold text-dark">AI visibility</h2>
+            <p className="mt-2 text-sm text-text-secondary">
+              Your score over time, who AI assistants recommend instead, and the answers behind every number.
+            </p>
+            <Link href="/account/visibility" className="mt-3 inline-block text-sm font-medium text-primary hover:underline">
+              Open your dashboard
+            </Link>
+          </Card>
+        )}
 
         <Card className="mt-6">
           <h2 className="text-lg font-semibold text-dark">Your reports</h2>

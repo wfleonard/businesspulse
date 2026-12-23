@@ -49,16 +49,26 @@ export async function MonitoringCard({ businessId, monitored }: { businessId: st
             <p className="mt-1 text-sm text-amber-700">Mark the questions to monitor with the Monitor boxes on the panel below.</p>
           )}
         </div>
-        <form action={runMonitorNowAction}>
-          <input type="hidden" name="businessId" value={businessId} />
-          <button
-            type="submit"
-            disabled={monitored === 0}
-            className="rounded-md border border-border bg-white px-4 py-2 text-sm font-medium text-dark hover:bg-gray-50 disabled:opacity-50"
-          >
-            Run now
-          </button>
-        </form>
+        <div className="flex flex-wrap gap-3">
+          {runs.length > 0 && (
+            <Link
+              href={`/dashboard/pulse/${businessId}/visibility`}
+              className="rounded-md border border-border bg-white px-4 py-2 text-sm font-medium text-dark hover:bg-gray-50"
+            >
+              Visibility dashboard
+            </Link>
+          )}
+          <form action={runMonitorNowAction}>
+            <input type="hidden" name="businessId" value={businessId} />
+            <button
+              type="submit"
+              disabled={monitored === 0}
+              className="rounded-md border border-border bg-white px-4 py-2 text-sm font-medium text-dark hover:bg-gray-50 disabled:opacity-50"
+            >
+              Run now
+            </button>
+          </form>
+        </div>
       </div>
 
       <form action={saveMonitorScheduleAction} className="mt-6 grid gap-4 text-sm sm:grid-cols-4">
@@ -123,11 +133,13 @@ export async function MonitoringCard({ businessId, monitored }: { businessId: st
             <tr>
               <th className="py-1 font-medium">Slot</th>
               <th className="py-1 font-medium">Status</th>
-              <th className="py-1 font-medium">Cited</th>
+              <th className="py-1 font-medium" title="Questions where the business's site came up in at least one assistant's sources, linked or not">
+                In sources
+              </th>
               <th className="py-1 font-medium" title="AI Visibility Index v1: 0.33 mentions + 0.28 recommendations + 0.22 citations + 0.17 prominence">
                 AVI
               </th>
-              <th className="py-1 font-medium" title="Mentions, recommendations, citations, prominence (each 0–100)">
+              <th className="py-1 font-medium" title="Mentions, recommendations, citations (answers that link to the site), prominence (each 0–100)">
                 M · R · C · P
               </th>
               <th className="py-1 font-medium">Usable</th>
@@ -173,9 +185,11 @@ export async function MonitoringCard({ businessId, monitored }: { businessId: st
                 <td className="py-1">{r.cohortKey ? `${r.usable} of ${r.plannedAnswers}` : '-'}</td>
                 <td className="py-1">${(Number(r.costUsd) + Number(r.analysisCostUsd ?? 0)).toFixed(2)}</td>
                 <td className="py-1 text-right">
-                  <Link href={`/report/${r.publicId}?full=1`} className="text-primary hover:underline">
-                    Answers
-                  </Link>
+                  {r.status === 'done' && (
+                    <Link href={`/dashboard/pulse/${businessId}/visibility/answers?run=${r.publicId}`} className="text-primary hover:underline">
+                      Answers
+                    </Link>
+                  )}
                 </td>
               </tr>
             ))}

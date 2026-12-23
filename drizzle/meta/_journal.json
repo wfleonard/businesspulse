@@ -239,6 +239,13 @@
       "when": 1798029325926,
       "tag": "0033_managed_business",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1798038262711,
+      "tag": "0034_business_competitor",
+      "breakpoints": true
     }
   ]
 }

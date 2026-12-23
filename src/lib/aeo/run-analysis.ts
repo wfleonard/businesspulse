@@ -3,6 +3,7 @@ import { db } from '@/lib/db'
 import { aeoResult, aeoRun, business, businessPanel, runAnalysis, visibilityScore } from '@/lib/db/schema'
 import { DEFAULT_RECOMMEND_MODEL, EXTRACTOR_VERSION, extractRecommendation, RecommendError, type RecommendCall } from './recommend'
 import { cohortKey, SCORE_VERSION, scoreRun, type ScoredResult } from './visibility'
+import { linksToOwn } from './visibility-view'
 
 /**
  * After a monitor run finishes: the recommendation pass over each answer, then
@@ -129,7 +130,7 @@ export async function processRunAnalysis(
   await runPool(todo, CONCURRENCY, async (r) => {
     try {
       const out = await extractRecommendation(
-        { businessName: row.business.name, domains, question: r.query, answer: r.answer ?? '' },
+        { businessName: row.business.name, domains, question: r.query, answer: r.answer ?? '', rivals: r.rivals },
         { model: options.model, call: options.call }
       )
       costUsd += out.costUsd
@@ -141,6 +142,7 @@ export async function processRunAnalysis(
           recStance: out.extraction.stance,
           recPosition: out.extraction.position,
           recExcerpt: out.extraction.excerpt,
+          recRivals: out.extraction.rivals,
           extractorVersion: EXTRACTOR_VERSION,
         })
         .where(eq(aeoResult.id, r.id))
@@ -168,7 +170,8 @@ export async function processRunAnalysis(
     error: r.error,
     answer: r.answer,
     nameMentioned: r.nameMentioned,
-    ownCited: r.ownCited,
+    // Linked in the answer, not just found in the assistant's search.
+    ownCited: linksToOwn(r, [row.run.domain, ...row.run.otherDomains]),
     recommended: r.recommended,
     recStance: r.recStance,
     recPosition: r.recPosition,

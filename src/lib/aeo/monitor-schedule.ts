@@ -41,6 +41,11 @@ export function monitorMode(env: Record<string, string | undefined> = process.en
   return value === 'admin' || value === 'on' ? value : 'off'
 }
 
+/** Whether a signed-in person can open /account/visibility: admins during the beta, everyone at launch. */
+export function canSeeVisibility(admin: boolean, mode: MonitorMode = monitorMode()): boolean {
+  return mode === 'on' || (mode === 'admin' && admin)
+}
+
 export type ScheduleSpec = {
   cadence: MonitorCadence
   timezone: string

@@ -19,6 +19,7 @@ import { declineFix, finishFix, quoteFix, startFix } from '@/lib/aeo/fix-request
 import { emailWaitlist } from '@/lib/aeo/monitor'
 import { runMonitorNow, saveMonitorSchedule } from '@/lib/aeo/monitor-runs'
 import { monitorMode } from '@/lib/aeo/monitor-schedule'
+import { competitorSchema, setCompetitor } from '@/lib/aeo/visibility-data'
 import { requireAdmin } from '@/lib/session'
 
 function done(notice: string, isError = false): never {
@@ -322,4 +323,20 @@ export async function runMonitorNowAction(formData: FormData): Promise<void> {
   if (!result.queued) backTo(parsed.data.businessId, `Not queued: ${result.reason}`, true)
   await recordAudit({ userId: user.id, action: 'monitor.run_now', target: result.publicId })
   backTo(parsed.data.businessId, 'Monitor run queued. It runs after any Pulse run in progress.')
+}
+
+/** Remove a site from a business's competitor list, or put it back. Admins only. */
+export async function updateCompetitorAction(id: string, formData: FormData): Promise<void> {
+  const { user } = await requireAdmin()
+  if (monitorMode() === 'off') throw new Error('Monitoring is off')
+  const target = z.uuid().parse(id)
+  const parsed = competitorSchema.safeParse(Object.fromEntries(formData))
+  if (!parsed.success) throw new Error('Invalid request')
+  await setCompetitor(target, parsed.data)
+  await recordAudit({ userId: user.id, action: `monitor.competitor_${parsed.data.intent}`, target: `${target} ${parsed.data.host}` })
+  const path = `/dashboard/pulse/${target}/visibility`
+  revalidatePath(path)
+  // Only the page's own filters are carried back.
+  const back = String(formData.get('back') ?? '')
+  redirect(`${path}${/^\?[\w=&-]{1,300}$/.test(back) ? back : ''}`)
 }

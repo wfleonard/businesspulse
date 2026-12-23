@@ -909,6 +909,27 @@ export const visibilityScore = pgTable(
   ]
 )
 
+export const businessCompetitorStatusEnum = pgEnum('business_competitor_status', ['suggested', 'confirmed', 'dismissed'])
+
+/**
+ * What the business says about a site cited in its answers (docs/bp2/bp2-build-plan.md,
+ * M3). Sites with no row are suggestions; dismissed ones are left off the competitor list.
+ */
+export const businessCompetitor = pgTable(
+  'business_competitor',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    businessId: uuid('business_id')
+      .notNull()
+      .references(() => business.id, { onDelete: 'cascade' }),
+    host: text('host').notNull(),
+    status: businessCompetitorStatusEnum('status').notNull().default('suggested'),
+    createdAt: timestamp('created_at').notNull().defaultNow(),
+    updatedAt: timestamp('updated_at').notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex('business_competitor_host_uq').on(t.businessId, t.host)]
+)
+
 export const pulseOrderStatusEnum = pgEnum('pulse_order_status', ['pending', 'paid', 'expired', 'refunded'])
 
 /**
@@ -1025,6 +1046,8 @@ export const aeoResult = pgTable(
     recStance: text('rec_stance'),
     recPosition: integer('rec_position'),
     recExcerpt: text('rec_excerpt'),
+    /** Hosts from `rivals` whose business the answer recommends. */
+    recRivals: jsonb('rec_rivals').$type<string[]>().notNull().default([]),
     extractorVersion: text('extractor_version'),
     createdAt: timestamp('created_at').notNull().defaultNow(),
   },
@@ -1211,6 +1234,7 @@ export const schema = {
   monitorSchedule,
   runAnalysis,
   visibilityScore,
+  businessCompetitor,
   pulseReport,
   pulseOrder,
   fixRequest,
