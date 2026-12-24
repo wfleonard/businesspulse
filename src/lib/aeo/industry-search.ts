@@ -49,6 +49,7 @@ export const INDUSTRY_META: Record<string, Meta> = {
   'general-contractors': { group: BUILD, keywords: ['general contractor', 'gc', 'builder', 'construction company', 'remodeling', 'renovation'] },
   dentists: { group: HEALTH, keywords: ['dentist', 'dental', 'dental office', 'teeth', 'cosmetic dentistry', 'implants'] },
   'home-healthcare': { group: HEALTH, keywords: ['home care', 'home health', 'caregivers', 'senior care', 'nursing'] },
+  'identity-security': { group: BUSINESS, keywords: ['iam', 'pam', 'iga', 'identity management', 'access management', 'cybersecurity consulting', 'sailpoint', 'cyberark'] },
   'it-msp': { group: BUSINESS, keywords: ['it support', 'managed services', 'msp', 'computer repair', 'cybersecurity', 'tech support'] },
   'fire-protection': { group: BUILD, keywords: ['fire sprinkler', 'fire alarm', 'fire extinguisher', 'suppression', 'fire safety'] },
   'moving-companies': { group: AUTO, keywords: ['movers', 'moving', 'relocation', 'storage', 'packing'] },

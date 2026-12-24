@@ -14,6 +14,7 @@ import { generalContractors } from './general-contractors'
 import { hddTrenchless } from './hdd-trenchless'
 import { homeHealthcare } from './home-healthcare'
 import { hvacPlumbing } from './hvac-plumbing'
+import { identitySecurity } from './identity-security'
 import { itMsp } from './it-msp'
 import { kitchenRemodeling } from './kitchen-remodeling'
 import { landscaping } from './landscaping'
@@ -74,6 +75,7 @@ export const CANNED_PANELS: CannedPanelDefinition[] = [
   marineServices,
   financialAdvisors,
   itMsp,
+  identitySecurity,
   dentists,
   homeHealthcare,
   religiousArt,
