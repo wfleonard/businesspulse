@@ -18,6 +18,7 @@ import { queuePulseReport } from '@/lib/aeo/pulse-report-jobs'
 import { declineFix, finishFix, quoteFix, requestFixAsAdmin, startFix } from '@/lib/aeo/fix-requests'
 import { emailWaitlist } from '@/lib/aeo/monitor'
 import { runMonitorNow, saveMonitorSchedule } from '@/lib/aeo/monitor-runs'
+import { rescoreRun } from '@/lib/aeo/run-analysis'
 import { monitorMode } from '@/lib/aeo/monitor-schedule'
 import { competitorSchema, setCompetitor } from '@/lib/aeo/visibility-data'
 import { requireAdmin } from '@/lib/session'
@@ -97,7 +98,7 @@ export async function editBusiness(id: string, _prev: BusinessFormState, formDat
   const result = await updateBusinessAsAdmin(target, parsed.data)
   if (!result.ok) return { errors: { [result.field]: result.error }, values }
   await recordAudit({ userId: user.id, action: 'pulse.business_edited', target })
-  backTo(target, 'Saved. If the website, industry, or service changed, the site is read again and the brief needs confirming.')
+  backTo(target, 'Saved. If the website, industry, or service changed, the site is read again and the brief needs confirming. If the names changed, rescore past monitor runs to count them.')
 }
 
 /** Confirm a business's brief for it, which drafts its question panel. Admins only. */
@@ -352,6 +353,17 @@ export async function runMonitorNowAction(formData: FormData): Promise<void> {
   if (!result.queued) backTo(parsed.data.businessId, `Not queued: ${result.reason}`, true)
   await recordAudit({ userId: user.id, action: 'monitor.run_now', target: result.publicId })
   backTo(parsed.data.businessId, 'Monitor run queued. It runs after any Pulse run in progress.')
+}
+
+/** Score a finished monitor run again from its saved answers. Admins only. */
+export async function rescoreRunAction(formData: FormData): Promise<void> {
+  const { user } = await requireAdmin()
+  const parsed = z.object({ runId: z.uuid(), businessId: z.uuid() }).safeParse(Object.fromEntries(formData))
+  if (!parsed.success) throw new Error('Invalid request')
+  const result = await rescoreRun(parsed.data.runId)
+  if (!result.ok) backTo(parsed.data.businessId, result.error, true)
+  await recordAudit({ userId: user.id, action: 'monitor.rescore', target: parsed.data.runId })
+  backTo(parsed.data.businessId, 'Rescoring from the saved answers, usually within a few minutes.')
 }
 
 /** Remove a site from a business's competitor list, or put it back. Admins only. */

@@ -42,6 +42,7 @@ export async function profileValues(input: BusinessProfileInput) {
     name: input.name,
     domain: input.website,
     otherDomains: input.otherDomains,
+    aliases: input.aliases,
     panelSlug,
     customIndustry: input.customIndustry,
     service: input.service,

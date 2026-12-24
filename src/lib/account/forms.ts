@@ -9,7 +9,7 @@ export type BusinessFormValues = Record<string, string>
 
 export type BusinessFormState = { errors: Record<string, string>; values: BusinessFormValues } | null
 
-const FIELDS = ['name', 'website', 'otherDomains', 'industry', 'customIndustry', 'service', 'city', 'state'] as const
+const FIELDS = ['name', 'aliases', 'website', 'otherDomains', 'industry', 'customIndustry', 'service', 'city', 'state'] as const
 
 export function readBusinessForm(formData: FormData): BusinessFormValues {
   return Object.fromEntries(FIELDS.map((f) => [f, String(formData.get(f) ?? '')]))
@@ -20,6 +20,7 @@ export function businessFormValues(owned: Business | null, panels: { slug: strin
   if (!owned) return Object.fromEntries(FIELDS.map((f) => [f, '']))
   return {
     name: owned.name,
+    aliases: owned.aliases.join('\n'),
     website: owned.domain,
     otherDomains: owned.otherDomains.join('\n'),
     // A panel that has since been switched off shows as unchosen, so they pick again.

@@ -114,7 +114,8 @@ export default async function PulseBusinessPage({ params, searchParams }: Props)
         <h1 className="mt-2 text-2xl font-bold text-dark">{biz.name}</h1>
         <p className="mt-1 text-sm text-text-secondary">
           {biz.domain}
-          {biz.otherDomains.length > 0 && ` + ${biz.otherDomains.join(', ')}`} · {row.ownerEmail ? `${row.ownerName} (${row.ownerEmail})` : 'No customer login'} ·{' '}
+          {biz.otherDomains.length > 0 && ` + ${biz.otherDomains.join(', ')}`}
+          {biz.aliases.length > 0 && ` · also known as ${biz.aliases.join(', ')}`} · {row.ownerEmail ? `${row.ownerName} (${row.ownerEmail})` : 'No customer login'} ·{' '}
           {biz.panelSlug ?? `Custom: ${biz.customIndustry}`} · {biz.service} · {biz.city},{' '}
           {stateInfo(biz.state)?.name ?? biz.state}
           {' · '}

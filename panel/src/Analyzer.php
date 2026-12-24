@@ -75,7 +75,7 @@ final class Analyzer
             }
         }
 
-        $nameMentioned = $this->namedIn($parsed['answer'] ?? '');
+        $nameMentioned = $this->namedIn($parsed['answer'] ?? '', $ownCited);
 
         return [
             'own_cited'      => $ownCited,
@@ -94,11 +94,17 @@ final class Analyzer
         ];
     }
 
-    private function namedIn(string $text): bool
+    /**
+     * A name of three characters or fewer means many things ("CTI" is also cyber
+     * threat intelligence), so it counts only when the answer links to the client.
+     * src/lib/aeo/names.ts follows the same rule.
+     */
+    private function namedIn(string $text, bool $linked): bool
     {
         if ($text === '') { return false; }
         foreach ($this->aliases as $alias) {
             if ($alias === '') { continue; }
+            if (mb_strlen(trim($alias)) <= 3 && !$linked) { continue; }
             // Collapse whitespace differences so "East  Coast Utility" still hits.
             $pattern = '/\b' . preg_replace('/\s+/', '\s+', preg_quote($alias, '/')) . '\b/i';
             if (preg_match($pattern, $text) === 1) {

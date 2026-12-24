@@ -36,6 +36,13 @@ describe('businessProfileSchema', () => {
     })
   })
 
+  it('reads other names one per line and drops the business name itself', () => {
+    expect(businessProfileSchema.parse(valid).aliases).toEqual([])
+    const parsed = businessProfileSchema.parse({ ...valid, aliases: 'ARC\nAcme, LLC\n\nacme roofing\nARC' })
+    expect(parsed.aliases).toEqual(['ARC', 'Acme, LLC'])
+    expect(businessProfileSchema.safeParse({ ...valid, aliases: 'A' }).success).toBe(false)
+  })
+
   it('asks what the business does when no industry fits', () => {
     const result = businessProfileSchema.safeParse({ ...valid, industry: CUSTOM_INDUSTRY, customIndustry: '' })
     expect(result.success).toBe(false)

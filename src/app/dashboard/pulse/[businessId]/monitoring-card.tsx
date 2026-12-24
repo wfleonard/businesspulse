@@ -5,7 +5,7 @@ import { PULSE_ENGINES } from '@/lib/aeo/config'
 import { defaultSchedule, getMonitorSchedule, listMonitorRuns, monitorSpentThisMonthUsd } from '@/lib/aeo/monitor-runs'
 import { estimateMonitorRunUsd, MONITOR_PLANS } from '@/lib/aeo/monitor-schedule'
 import { compareToPrevious } from '@/lib/aeo/visibility'
-import { cancelRun, runMonitorNowAction, saveMonitorScheduleAction } from '../actions'
+import { cancelRun, rescoreRunAction, runMonitorNowAction, saveMonitorScheduleAction } from '../actions'
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 const field = 'mt-1 w-full rounded-md border border-border px-2 py-1 text-sm'
@@ -190,6 +190,18 @@ export async function MonitoringCard({ businessId, monitored }: { businessId: st
                     <Link href={`/dashboard/pulse/${businessId}/visibility/answers?run=${r.publicId}`} className="text-primary hover:underline">
                       Answers
                     </Link>
+                  )}
+                  {r.status === 'done' && (
+                    <form action={rescoreRunAction}>
+                      <input type="hidden" name="runId" value={r.id} />
+                      <input type="hidden" name="businessId" value={businessId} />
+                      <ConfirmSubmit
+                        message="Score this run again from its saved answers, using the business's current names? No questions are asked again. It costs a few cents in AI spend."
+                        className="p-0 text-primary hover:underline"
+                      >
+                        Rescore
+                      </ConfirmSubmit>
+                    </form>
                   )}
                   {r.status === 'queued' && (
                     <form action={cancelRun}>

@@ -27,6 +27,8 @@ export type Extraction = {
 
 export type RecommendInput = {
   businessName: string
+  /** Other names the business goes by. */
+  aliases?: string[]
   domains: string[]
   question: string
   answer: string
@@ -133,6 +135,11 @@ export function buildRecommendUserContent(input: RecommendInput): string {
   const rivals = (input.rivals ?? []).map((r) => (r.title ? `${r.host} (${oneLine(r.title)})` : r.host)).join('; ') || 'none'
   return [
     `Business: ${input.businessName}`,
+    ...(input.aliases?.length
+      ? [
+          `Also known as: ${input.aliases.map(oneLine).join('; ')} (any of these names is this business, unless the answer clearly means another company or uses the letters for something else)`,
+        ]
+      : []),
     `Its websites: ${domains}`,
     `Buyer question: ${input.question}`,
     `Other sites: ${rivals}`,

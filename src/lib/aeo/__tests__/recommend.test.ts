@@ -94,3 +94,12 @@ describe('extractRecommendation', () => {
     expect(text).toContain(`<answer>\n${answer}\n</answer>`)
   })
 })
+
+describe('other names', () => {
+  const base = { businessName: 'Commercium Technology Inc', domains: ['cticorp.com'], question: 'q', answer: 'a' }
+
+  it('are given to the model only when the business has some', () => {
+    expect(buildRecommendUserContent(base)).not.toContain('Also known as')
+    expect(buildRecommendUserContent({ ...base, aliases: ['CTI', 'CTI Global'] })).toContain('Also known as: CTI; CTI Global (')
+  })
+})

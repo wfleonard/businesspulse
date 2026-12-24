@@ -413,6 +413,8 @@ export const business = pgTable(
     domain: text('domain').notNull(),
     /** Other sites the business runs; citations of these count as its own. */
     otherDomains: jsonb('other_domains').$type<string[]>().notNull().default([]),
+    /** Other names it goes by, such as a trade name or initials; answers using them count as naming it. */
+    aliases: jsonb('aliases').$type<string[]>().notNull().default([]),
     /** An active panel's slug, or null for "Something else" (a custom question set). */
     panelSlug: text('panel_slug'),
     /** What the business does, in their words, when no industry fits. */

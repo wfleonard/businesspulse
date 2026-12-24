@@ -20,6 +20,8 @@ export class PermanentRunError extends Error {
 
 export type RunPlan = {
   businessName: string
+  /** Other names the business goes by; answers using them count as naming it. */
+  aliases?: string[]
   domain: string
   /** Other sites the business runs; the panel scores citations of them as its own. */
   otherDomains: string[]
@@ -246,6 +248,7 @@ async function planBusinessRun(run: PlanTarget & { businessId: string }, questio
     }
     return {
       businessName: owner.name,
+      aliases: owner.aliases,
       domain: run.domain,
       otherDomains: run.otherDomains ?? [],
       directoryDomains: panel.directoryDomains,
@@ -263,13 +266,16 @@ async function planBusinessRun(run: PlanTarget & { businessId: string }, questio
   if (!panel) throw new PermanentRunError(`panel '${run.panelSlug}' does not exist`)
 
   const profile = { businessName: owner.name, service: owner.service, city: owner.city, state: owner.state }
-  return { ...buildCannedPlan(panel, profile, run.domain, questionCount), otherDomains: run.otherDomains ?? [] }
+  return { ...buildCannedPlan(panel, profile, run.domain, questionCount), aliases: owner.aliases, otherDomains: run.otherDomains ?? [] }
 }
 
 export async function planRun(run: PlanTarget, questionCount: number, options: PlanOptions): Promise<RunPlan> {
   if (run.businessId) return planBusinessRun({ ...run, businessId: run.businessId }, questionCount)
 
   const request = await firstRequest(run.id)
+  // A snapshot of a website that has a profile here counts that business's other names too.
+  const [known] = await db.select({ aliases: business.aliases }).from(business).where(eq(business.domain, run.domain)).limit(1)
+  const extra = { aliases: known?.aliases ?? [], otherDomains: run.otherDomains ?? [] }
 
   if (run.panelSource === 'generated') {
     const [row] = await db
@@ -278,7 +284,7 @@ export async function planRun(run: PlanTarget, questionCount: number, options: P
       .where(eq(aeoRun.id, run.id))
       .limit(1)
     const panel = row?.generatedPanel ?? (await generateForRun(run, request, options))
-    return { ...buildGeneratedPlan(panel, request, run.domain, questionCount), otherDomains: run.otherDomains ?? [] }
+    return { ...buildGeneratedPlan(panel, request, run.domain, questionCount), ...extra }
   }
 
   if (!run.panelSlug) throw new PermanentRunError('canned run has no panel_slug')
@@ -286,5 +292,5 @@ export async function planRun(run: PlanTarget, questionCount: number, options: P
   const [panel] = await db.select().from(aeoPanel).where(eq(aeoPanel.slug, run.panelSlug)).limit(1)
   if (!panel) throw new PermanentRunError(`panel '${run.panelSlug}' does not exist`)
 
-  return { ...buildCannedPlan(panel, request, run.domain, questionCount), otherDomains: run.otherDomains ?? [] }
+  return { ...buildCannedPlan(panel, request, run.domain, questionCount), ...extra }
 }

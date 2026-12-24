@@ -31,7 +31,7 @@ export function buildJob(plan: RunPlan, engines: string[], concurrency: number):
       name: plan.businessName,
       domain: plan.domain,
       other_domains: plan.otherDomains,
-      aliases: [],
+      aliases: plan.aliases ?? [],
       directory_domains: plan.directoryDomains,
       reference_domains: plan.referenceDomains,
     },

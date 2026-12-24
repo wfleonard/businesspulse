@@ -32,6 +32,19 @@ export function BusinessForm({ action, initial, panels, states, isNew, submitLab
       <Field id="name" label="Business name" error={errors.name}>
         <input id="name" name="name" required defaultValue={values.name} className={inputClass} />
       </Field>
+      <Field id="aliases" label="Also known as (optional)" error={errors.aliases}>
+        <textarea
+          id="aliases"
+          name="aliases"
+          rows={2}
+          placeholder="One per line"
+          defaultValue={values.aliases}
+          className={inputClass}
+        />
+      </Field>
+      <p className="-mt-2 text-xs text-text-secondary">
+        Trade names, initials, or short names people use. When an AI answer uses one, it counts as naming you.
+      </p>
       <Field id="website" label="Main website" error={errors.website}>
         <input
           id="website"

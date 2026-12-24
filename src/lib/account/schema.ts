@@ -5,6 +5,21 @@ import { STATE_CODES } from '@/lib/aeo/states'
 /** "Something else": no industry fits, so the business gets its own question set (docs/pulse-plan.md §4.5). */
 export const CUSTOM_INDUSTRY = 'other'
 
+const list = (max: number, itemMax: number) =>
+  z
+    .array(z.string().trim().max(itemMax))
+    .max(max)
+    .transform((items) => [...new Set(items.filter(Boolean))])
+
+/** Free text, one per line (or separated by commas, unless `lines`), as a list. */
+const textList = (max: number, itemMax: number, separator: RegExp = /[\n,;]+/) =>
+  z
+    .string()
+    .max(4000)
+    .default('')
+    .transform((value) => [...new Set(value.split(separator).map((v) => v.trim()).filter(Boolean))])
+    .pipe(z.array(z.string().max(itemMax, `Keep each item under ${itemMax} characters`)).max(max, `List at most ${max}`))
+
 /**
  * The business profile form. `industry` is checked against the active panels
  * when it's saved; "other" needs a short description of what they do.
@@ -14,6 +29,8 @@ export const businessProfileSchema = z
     name: required('Business name', 120),
     website: websiteField,
     otherDomains: otherDomainsField,
+    // One per line: a name like "Acme, LLC" has a comma in it.
+    aliases: textList(10, 80, /\n+/).refine((names) => names.every((n) => n.length >= 2), 'Each name needs at least 2 characters'),
     industry: z.string({ error: 'Choose an industry' }).trim().min(1, 'Choose an industry').max(80),
     customIndustry: z.string().trim().max(200, 'Keep it under 200 characters').default(''),
     service: required('Main service', 80),
@@ -33,25 +50,11 @@ export const businessProfileSchema = z
     ...value,
     // The main website is already the business's own.
     otherDomains: value.otherDomains.filter((d) => d !== value.website),
+    aliases: value.aliases.filter((n) => n.toLowerCase() !== value.name.toLowerCase()),
     customIndustry: value.industry === CUSTOM_INDUSTRY ? value.customIndustry : '',
   }))
 
 export type BusinessProfileInput = z.infer<typeof businessProfileSchema>
-
-const list = (max: number, itemMax: number) =>
-  z
-    .array(z.string().trim().max(itemMax))
-    .max(max)
-    .transform((items) => [...new Set(items.filter(Boolean))])
-
-/** Free text, one per line (or separated by commas, unless `lines`), as a list. */
-const textList = (max: number, itemMax: number, separator: RegExp = /[\n,;]+/) =>
-  z
-    .string()
-    .max(4000)
-    .default('')
-    .transform((value) => [...new Set(value.split(separator).map((v) => v.trim()).filter(Boolean))])
-    .pipe(z.array(z.string().max(itemMax, `Keep each item under ${itemMax} characters`)).max(max, `List at most ${max}`))
 
 /** The brief confirmation form (/account/brief). */
 export const confirmBriefSchema = z.object({

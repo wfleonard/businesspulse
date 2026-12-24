@@ -4,6 +4,7 @@ import { aeoResult, aeoRun, business, businessPanel, runAnalysis, visibilityScor
 import { DEFAULT_RECOMMEND_MODEL, EXTRACTOR_VERSION, extractRecommendation, RecommendError, type RecommendCall } from './recommend'
 import { cohortKey, SCORE_VERSION, scoreRun, type ScoredResult } from './visibility'
 import { linksToOwn } from './links'
+import { businessNames, namedIn } from './names'
 
 /**
  * After a monitor run finishes: the recommendation pass over each answer, then
@@ -17,8 +18,8 @@ const LEASE_SECONDS = 900
 const CONCURRENCY = 6
 
 /** Queue (or re-queue) the analysis of a finished monitor run. */
-export async function queueRunAnalysis(runId: string): Promise<void> {
-  await db
+export async function queueRunAnalysis(runId: string, tx: Pick<typeof db, 'insert'> = db): Promise<void> {
+  await tx
     .insert(runAnalysis)
     .values({ runId })
     .onConflictDoUpdate({
@@ -39,6 +40,20 @@ export async function backfillRunAnalyses(limit = 20): Promise<number> {
     on conflict (run_id) do nothing
   `)
   return result.rowCount ?? 0
+}
+
+/** Score a finished monitor run again from its saved answers, after the business's names changed. No question is asked again. */
+export async function rescoreRun(runId: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  return db.transaction(async (tx) => {
+    const [run] = await tx.select({ tier: aeoRun.tier, status: aeoRun.status }).from(aeoRun).where(eq(aeoRun.id, runId)).limit(1)
+    if (!run || run.tier !== 'monitor' || run.status !== 'done') return { ok: false, error: 'Only a finished monitor run can be rescored.' }
+    const [analysis] = await tx.select({ status: runAnalysis.status }).from(runAnalysis).where(eq(runAnalysis.runId, runId)).for('update')
+    if (analysis?.status === 'queued' || analysis?.status === 'running') return { ok: false, error: 'This run is already being scored.' }
+    // Every answer is read again, since the reading depends on the names.
+    await tx.update(aeoResult).set({ extractorVersion: null }).where(eq(aeoResult.runId, runId))
+    await queueRunAnalysis(runId, tx)
+    return { ok: true }
+  })
 }
 
 export type ClaimedAnalysis = { id: string; runId: string; attempts: number; leaseToken: string }
@@ -130,7 +145,7 @@ export async function processRunAnalysis(
   await runPool(todo, CONCURRENCY, async (r) => {
     try {
       const out = await extractRecommendation(
-        { businessName: row.business.name, domains, question: r.query, answer: r.answer ?? '', rivals: r.rivals },
+        { businessName: row.business.name, aliases: row.business.aliases, domains, question: r.query, answer: r.answer ?? '', rivals: r.rivals },
         { model: options.model, call: options.call }
       )
       costUsd += out.costUsd
@@ -157,6 +172,13 @@ export async function processRunAnalysis(
   // Some answers weren't read: try those again later, then score with what there is.
   if (failed > 0 && job.attempts < MAX_ATTEMPTS) {
     return release(job, 'queued', `${failed} of ${todo.length} answers not read: ${lastError}`, costUsd, { analyzed, failed })
+  }
+
+  // The names can change after a run, so count them as they are now.
+  const names = businessNames(row.business.name, row.business.aliases)
+  for (const r of results) {
+    const named = !r.error && namedIn(r.answer ?? '', names, linksToOwn(r, [row.run.domain, ...row.run.otherDomains]))
+    if (named !== r.nameMentioned) await db.update(aeoResult).set({ nameMentioned: named }).where(eq(aeoResult.id, r.id))
   }
 
   const fresh = await db.select().from(aeoResult).where(eq(aeoResult.runId, job.runId))

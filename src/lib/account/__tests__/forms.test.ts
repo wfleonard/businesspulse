@@ -3,7 +3,7 @@ import type { Business } from '../business'
 import { briefFormProps, businessFormValues, readBriefForm } from '../forms'
 
 const owned = {
-  name: 'Acme', domain: 'acme.com', otherDomains: ['a.com', 'b.com'], panelSlug: 'roofing',
+  name: 'Acme', domain: 'acme.com', otherDomains: ['a.com', 'b.com'], aliases: ['ARC', 'Acme Co'], panelSlug: 'roofing',
   customIndustry: '', service: 'roofs', city: 'Red Bank', state: 'NJ',
 } as unknown as Business
 
@@ -18,7 +18,7 @@ const brief = {
 describe('businessFormValues', () => {
   it('starts blank, or from the saved business', () => {
     expect(new Set(Object.values(businessFormValues(null, [])))).toEqual(new Set(['']))
-    expect(businessFormValues(owned, [{ slug: 'roofing' }])).toMatchObject({ website: 'acme.com', otherDomains: 'a.com\nb.com', industry: 'roofing' })
+    expect(businessFormValues(owned, [{ slug: 'roofing' }])).toMatchObject({ website: 'acme.com', otherDomains: 'a.com\nb.com', aliases: 'ARC\nAcme Co', industry: 'roofing' })
   })
 
   it('shows a switched-off industry as unchosen, and a custom one as "other"', () => {

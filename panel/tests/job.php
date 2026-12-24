@@ -105,6 +105,15 @@ $explicit = Job::analyzerProfile(Job::normalize(
 )['client']);
 $check('explicit aliases kept; short stripped name skipped', $explicit['aliases'], ['Tom Colleran', 'ECU LLC']);
 
+$initials = new Analyzer(['domain' => 'cticorp.com', 'aliases' => ['CTI', 'CTI Global']]);
+$ownLink  = [['url' => 'https://cticorp.com/ping', 'title' => '', 'cited' => true]];
+$check('initials alone are not a mention',
+    $initials->analyze(['answer' => 'Use CTI feeds.', 'sources' => []])['name_mentioned'], false);
+$check('initials count when the answer links to the client',
+    $initials->analyze(['answer' => 'CTI does Ping consulting.', 'sources' => $ownLink])['name_mentioned'], true);
+$check('a longer other name counts without a link',
+    $initials->analyze(['answer' => 'CTI Global sells it.', 'sources' => []])['name_mentioned'], true);
+
 // ---------------------------------------------------------------------------
 echo "\nOther domains the business owns\n";
 $check('other_domains defaults to empty', $j['client']['other_domains'], []);

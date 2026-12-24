@@ -1,0 +1,1 @@
+ALTER TABLE "business" ADD COLUMN "aliases" jsonb DEFAULT '[]'::jsonb NOT NULL;
