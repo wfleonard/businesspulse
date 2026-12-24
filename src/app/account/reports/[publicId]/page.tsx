@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { AutoRefresh } from '@/components/aeo/AutoRefresh'
 import { PublicHeader } from '@/components/site/PublicHeader'
+import { PrintButton } from '@/components/pulse/PrintButton'
 import { PulseReportView } from '@/components/pulse/PulseReportView'
 import { FixOffer } from '@/components/account/FixOffer'
 import { Card } from '@/components/ui/Card'
@@ -58,9 +59,12 @@ export default async function AccountReportPage({ params, searchParams }: Props)
       <PublicHeader signedIn admin={isAdmin(session)} />
       {writing && <AutoRefresh seconds={20} />}
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10 sm:py-14">
-        <Link href="/account" className="text-sm text-primary hover:underline">
-          Your account
-        </Link>
+        <div className="flex items-center justify-between print:hidden">
+          <Link href="/account" className="text-sm text-primary hover:underline">
+            Your account
+          </Link>
+          <PrintButton />
+        </div>
         <div className="mt-4">
           {typeof query.error === 'string' && (
             <p className="mb-6 rounded-md bg-danger/10 px-3 py-2 text-sm text-danger">{query.error}</p>
@@ -73,12 +77,14 @@ export default async function AccountReportPage({ params, searchParams }: Props)
           <PulseReportView
             report={report}
             afterFixes={
-              <FixOffer
-                publicId={publicId}
-                priceCents={fixPriceCents()}
-                issues={report.fixes.length}
-                current={fix ? { status: fix.status, forThisReport: fix.reportPublicId === publicId } : null}
-              />
+              <div className="print:hidden">
+                <FixOffer
+                  publicId={publicId}
+                  priceCents={fixPriceCents()}
+                  issues={report.fixes.length}
+                  current={fix ? { status: fix.status, forThisReport: fix.reportPublicId === publicId } : null}
+                />
+              </div>
             }
           />
         </div>

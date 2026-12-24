@@ -43,3 +43,12 @@ body {
 .prose-bp table { display: block; overflow-x: auto; width: 100%; border-collapse: collapse; margin: 1.25rem 0; font-size: 0.95rem; }
 .prose-bp th, .prose-bp td { border-bottom: 1px solid var(--color-border); padding: 0.5rem 1rem 0.5rem 0; text-align: left; vertical-align: top; }
 .prose-bp th { font-weight: 600; }
+
+/* Printing or saving a report as a PDF: the page itself, without the site around it. */
+@media print {
+  @page { margin: 0.6in; }
+  body { background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body > header, header.border-b, footer { display: none; }
+  main { max-width: none; padding: 0; }
+  h2, h3 { break-after: avoid; }
+}

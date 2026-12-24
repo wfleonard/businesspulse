@@ -1,6 +1,6 @@
 import { and, desc, eq, inArray, lte, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { aeoRun, business, businessPanel, monitorSchedule, runAnalysis, visibilityScore } from '@/lib/db/schema'
+import { aeoRun, business, businessPanel, monitorSchedule, pulseReport, runAnalysis, visibilityScore } from '@/lib/db/schema'
 import { sendEmail } from '@/lib/email/provider'
 import { PULSE_ENGINES } from './config'
 import { appUrl } from './emails'
@@ -269,8 +269,10 @@ export async function listMonitorRuns(businessId: string, limit = 12) {
       usable: visibilityScore.usable,
       plannedAnswers: visibilityScore.planned,
       cohortKey: visibilityScore.cohortKey,
+      reportStatus: pulseReport.status,
     })
     .from(aeoRun)
+    .leftJoin(pulseReport, eq(pulseReport.runId, aeoRun.id))
     .leftJoin(runAnalysis, eq(runAnalysis.runId, aeoRun.id))
     .leftJoin(
       visibilityScore,

@@ -1,0 +1,1 @@
+ALTER TABLE "pulse_report" ADD COLUMN "shared_at" timestamp;

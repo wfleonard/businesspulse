@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { AutoRefresh } from '@/components/aeo/AutoRefresh'
+import { PrintButton } from '@/components/pulse/PrintButton'
 import { ConfirmSubmit } from '@/components/aeo/ConfirmSubmit'
 import { Card } from '@/components/ui/Card'
 import { PulseReportView } from '@/components/pulse/PulseReportView'
@@ -8,8 +9,8 @@ import { db } from '@/lib/db'
 import { aeoRun, business } from '@/lib/db/schema'
 import { loadPulseReport } from '@/lib/aeo/pulse-report-jobs'
 import { requireAdmin } from '@/lib/session'
-import { and, eq } from 'drizzle-orm'
-import { requestFixForClient, rewriteFixes } from '../../actions'
+import { and, eq, inArray } from 'drizzle-orm'
+import { requestFixForClient, rewriteFixes, shareReportAction } from '../../actions'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Pulse report | BusinessPulse' }
@@ -22,10 +23,10 @@ export default async function AdminPulseReportPage({ params, searchParams }: Pro
   const { publicId } = await params
   const { notice, error } = await searchParams
   const [run] = await db
-    .select({ id: aeoRun.id, status: aeoRun.status, error: aeoRun.error, ownerId: business.userId })
+    .select({ id: aeoRun.id, status: aeoRun.status, error: aeoRun.error, ownerId: business.userId, tier: aeoRun.tier, businessId: business.id })
     .from(aeoRun)
     .leftJoin(business, eq(business.id, aeoRun.businessId))
-    .where(and(eq(aeoRun.publicId, publicId), eq(aeoRun.tier, 'pulse')))
+    .where(and(eq(aeoRun.publicId, publicId), inArray(aeoRun.tier, ['pulse', 'monitor'])))
     .limit(1)
   if (!run) notFound()
   const report = await loadPulseReport(run.id)
@@ -51,17 +52,42 @@ export default async function AdminPulseReportPage({ params, searchParams }: Pro
     )
   }
 
+  const monitor = run.tier === 'monitor'
+  const visible = !monitor || report.sharedAt !== null
+  const writing = report.reportStatus === 'queued' || report.reportStatus === 'writing'
+
   return (
     <div className="mx-auto max-w-3xl">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-white px-3 py-2 text-xs text-text-secondary">
+      {writing && <AutoRefresh seconds={15} />}
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-white px-3 py-2 text-xs text-text-secondary print:hidden">
         <span>
-          <Link href="/dashboard/pulse" className="font-medium text-primary hover:underline">
-            Back to Pulse
+          <Link href={run.businessId ? `/dashboard/pulse/${run.businessId}` : '/dashboard/pulse'} className="font-medium text-primary hover:underline">
+            Back to {run.businessId ? report.business.name : 'Pulse'}
           </Link>{' '}
-          · The client sees this page at /account/reports/{publicId} · fix list: {report.reportStatus ?? 'not written'}
+          · {visible ? `The client sees this page at /account/reports/${publicId}` : 'Not shared: only admins can see this'} · fix list:{' '}
+          {report.reportStatus ?? 'not written'}
+          {report.reportStatus === 'failed' && report.reportError && ` (${report.reportError})`}
         </span>
         <div className="flex flex-wrap gap-2">
-          {run.ownerId && report.reportStatus === 'ready' && (
+          {report.reportStatus === 'ready' && <PrintButton />}
+          {monitor && run.ownerId && (visible || report.reportStatus === 'ready') && (
+            <form action={shareReportAction}>
+              <input type="hidden" name="runId" value={run.id} />
+              <input type="hidden" name="publicId" value={publicId} />
+              <input type="hidden" name="share" value={visible ? 'no' : 'yes'} />
+              <ConfirmSubmit
+                message={
+                  visible
+                    ? 'Stop sharing this report? It disappears from the client’s account.'
+                    : 'Share this report with the client? It appears in their account, and they are emailed a link the first time.'
+                }
+                className="border border-border bg-white text-dark hover:bg-gray-50"
+              >
+                {visible ? 'Stop sharing' : 'Share with client'}
+              </ConfirmSubmit>
+            </form>
+          )}
+          {run.ownerId && visible && report.reportStatus === 'ready' && (
             <form action={requestFixForClient}>
               <input type="hidden" name="publicId" value={publicId} />
               <button type="submit" className="rounded-md border border-border bg-white px-3 py-1.5 text-sm font-medium text-dark hover:bg-gray-50">
@@ -73,7 +99,7 @@ export default async function AdminPulseReportPage({ params, searchParams }: Pro
             <input type="hidden" name="runId" value={run.id} />
             <input type="hidden" name="publicId" value={publicId} />
             <ConfirmSubmit
-              message="Check the site again and rewrite the fix list? About $0.50 in AI spend. The client is not emailed again."
+              message={`Check the site again and rewrite the fix list? About $0.50 in AI spend.${visible ? ' The client is not emailed again.' : ''}`}
               className="border border-border bg-white text-dark hover:bg-gray-50"
             >
               Rewrite fix list
@@ -81,7 +107,7 @@ export default async function AdminPulseReportPage({ params, searchParams }: Pro
           </form>
         </div>
       </div>
-      {typeof notice === 'string' && <p className="mb-6 rounded-md bg-success/10 px-3 py-2 text-sm text-success">{notice}</p>}
+      {typeof notice === 'string' && <p className="mb-6 rounded-md bg-success/10 px-3 py-2 text-sm text-success print:hidden">{notice}</p>}
       {typeof error === 'string' && <p className="mb-6 rounded-md bg-danger/10 px-3 py-2 text-sm text-danger">{error}</p>}
       <PulseReportView report={report} />
     </div>

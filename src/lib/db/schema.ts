@@ -854,6 +854,8 @@ export const pulseReport = pgTable('pulse_report', {
   leaseToken: uuid('lease_token'),
   /** When the client was told the report is ready. */
   emailedAt: timestamp('emailed_at'),
+  /** Monitor runs only: when an admin shared the report. Until then the client can't see it. */
+  sharedAt: timestamp('shared_at'),
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
 })

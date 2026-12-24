@@ -14,7 +14,7 @@ import { MAX_BUSINESS_QUESTIONS } from '@/lib/aeo/business-panel'
 import { cleanDomains, MAX_QUESTION_LENGTH } from '@/lib/aeo/panel-content'
 import { DRAFT_CATEGORIES } from '@/lib/aeo/panel-draft'
 import { cancelQueuedRun, startPulseRun } from '@/lib/aeo/pulse'
-import { queuePulseReport } from '@/lib/aeo/pulse-report-jobs'
+import { queuePulseReport, requestMonitorReport, shareReport, unshareReport } from '@/lib/aeo/pulse-report-jobs'
 import { declineFix, finishFix, quoteFix, requestFixAsAdmin, startFix } from '@/lib/aeo/fix-requests'
 import { emailWaitlist } from '@/lib/aeo/monitor'
 import { runMonitorNow, saveMonitorSchedule } from '@/lib/aeo/monitor-runs'
@@ -201,6 +201,20 @@ export async function saveBusinessPanel(formData: FormData): Promise<void> {
   backTo(bizId, saved.panelId === panelId ? 'Saved.' : 'Saved as a new draft version. Approve it to use it.')
 }
 
+const runForBusiness = z.object({ runId: z.uuid(), businessId: z.uuid() })
+
+/** Write a fix report for a finished monitor run from its saved answers. Admins only. */
+export async function writeFixReport(formData: FormData): Promise<void> {
+  const { user } = await requireAdmin()
+  const parsed = runForBusiness.safeParse(Object.fromEntries(formData))
+  if (!parsed.success) throw new Error('Invalid request')
+  const result = await requestMonitorReport(parsed.data.runId)
+  if (!result.ok) backTo(parsed.data.businessId, result.error, true)
+  await recordAudit({ userId: user.id, action: 'monitor.fix_report', target: parsed.data.runId })
+  revalidatePath(`/dashboard/pulse/${parsed.data.businessId}`)
+  redirect(`/dashboard/pulse/report/${result.publicId}`)
+}
+
 const rewriteSchema = z.object({ runId: z.uuid(), publicId: z.string().min(10).max(64) })
 
 /** Check the site again and rewrite a Pulse report's fix list. Admins only. */
@@ -213,6 +227,29 @@ export async function rewriteFixes(formData: FormData): Promise<void> {
   const path = `/dashboard/pulse/report/${parsed.data.publicId}`
   revalidatePath(path)
   redirect(`${path}?${new URLSearchParams({ notice: 'Queued. The new fix list is written after any run in progress.' })}`)
+}
+
+/** Share a monitor run's fix report with the client, or stop sharing it. Admins only. */
+export async function shareReportAction(formData: FormData): Promise<void> {
+  const { user } = await requireAdmin()
+  const parsed = rewriteSchema.extend({ share: z.enum(['yes', 'no']) }).safeParse(Object.fromEntries(formData))
+  if (!parsed.success) throw new Error('Invalid request')
+  const { runId, publicId, share } = parsed.data
+  let message: Record<string, string>
+  if (share === 'yes') {
+    const result = await shareReport(runId)
+    message = !result.ok
+      ? { error: result.error }
+      : { notice: result.emailed ? 'Shared. The client was emailed a link.' : 'Shared. It’s in the client’s account; no email was sent.' }
+    if (result.ok) await recordAudit({ userId: user.id, action: 'monitor.report_shared', target: runId })
+  } else {
+    await unshareReport(runId)
+    await recordAudit({ userId: user.id, action: 'monitor.report_unshared', target: runId })
+    message = { notice: 'No longer shared. Only admins can see this report.' }
+  }
+  const path = `/dashboard/pulse/report/${publicId}`
+  revalidatePath(path)
+  redirect(`${path}?${new URLSearchParams(message)}`)
 }
 
 /* ---------------------------- Fix requests --------------------------- */

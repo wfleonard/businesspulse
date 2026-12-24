@@ -5,7 +5,7 @@ import { PULSE_ENGINES } from '@/lib/aeo/config'
 import { defaultSchedule, getMonitorSchedule, listMonitorRuns, monitorSpentThisMonthUsd } from '@/lib/aeo/monitor-runs'
 import { estimateMonitorRunUsd, MONITOR_PLANS } from '@/lib/aeo/monitor-schedule'
 import { compareToPrevious } from '@/lib/aeo/visibility'
-import { cancelRun, rescoreRunAction, runMonitorNowAction, saveMonitorScheduleAction } from '../actions'
+import { cancelRun, rescoreRunAction, runMonitorNowAction, saveMonitorScheduleAction, writeFixReport } from '../actions'
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 const field = 'mt-1 w-full rounded-md border border-border px-2 py-1 text-sm'
@@ -190,6 +190,23 @@ export async function MonitoringCard({ businessId, monitored }: { businessId: st
                     <Link href={`/dashboard/pulse/${businessId}/visibility/answers?run=${r.publicId}`} className="text-primary hover:underline">
                       Answers
                     </Link>
+                  )}
+                  {r.reportStatus && (
+                    <Link href={`/dashboard/pulse/report/${r.publicId}`} className="block text-primary hover:underline">
+                      Fix report
+                    </Link>
+                  )}
+                  {r.status === 'done' && !r.reportStatus && (
+                    <form action={writeFixReport}>
+                      <input type="hidden" name="runId" value={r.id} />
+                      <input type="hidden" name="businessId" value={businessId} />
+                      <ConfirmSubmit
+                        message="Check the site and write a fix report from this run's saved answers? No questions are asked again. About $0.50 in AI spend. The client sees nothing until you share it."
+                        className="p-0 text-primary hover:underline"
+                      >
+                        Write fix report
+                      </ConfirmSubmit>
+                    </form>
                   )}
                   {r.status === 'done' && (
                     <form action={rescoreRunAction}>

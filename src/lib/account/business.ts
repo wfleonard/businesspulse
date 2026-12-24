@@ -3,6 +3,7 @@ import { and, desc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { queueBrief } from '@/lib/aeo/brief-jobs'
 import { aeoPanel, aeoRecheck, aeoRequest, aeoRun, business } from '@/lib/db/schema'
+import { clientReportRun } from '@/lib/aeo/report-access'
 import { CUSTOM_INDUSTRY, type BusinessProfileInput } from './schema'
 
 /**
@@ -135,7 +136,7 @@ export function snapshotReportsQuery(businessId: string) {
     .orderBy(desc(aeoRun.createdAt))
 }
 
-/** The business's Pulse runs. */
+/** The business's Pulse runs, and the monitor runs whose report was shared with it. */
 export function pulseReportsQuery(businessId: string) {
   return db
     .select({
@@ -147,11 +148,12 @@ export function pulseReportsQuery(businessId: string) {
       createdAt: aeoRun.createdAt,
     })
     .from(aeoRun)
-    .where(and(eq(aeoRun.businessId, businessId), eq(aeoRun.tier, 'pulse')))
+    .where(and(eq(aeoRun.businessId, businessId), clientReportRun))
 }
 
 /**
- * A Pulse run of the signed-in user's business, by its public id, or null.
+ * A report of the signed-in user's business, by its public id, or null: a
+ * Pulse run, or a monitor run shared with them.
  * The id comes from the URL, so ownership is part of the query: another
  * business's id finds nothing.
  */
@@ -160,7 +162,7 @@ export function ownedPulseRunQuery(userId: string, publicId: string) {
     .select({ id: aeoRun.id })
     .from(aeoRun)
     .innerJoin(business, eq(business.id, aeoRun.businessId))
-    .where(and(eq(business.userId, userId), eq(aeoRun.publicId, publicId), eq(aeoRun.tier, 'pulse')))
+    .where(and(eq(business.userId, userId), eq(aeoRun.publicId, publicId), clientReportRun))
     .limit(1)
 }
 

@@ -227,7 +227,7 @@ export default async function AccountPage({ searchParams }: Props) {
                 <li key={report.publicId} className="flex flex-wrap items-center justify-between gap-2 py-3">
                   <div>
                     <p className="text-sm font-medium text-dark">
-                      {report.kind === 'pulse' ? 'Pulse report' : report.kind === 'recheck' ? '30-day re-check' : 'Free snapshot'} ·{' '}
+                      {report.kind === 'pulse' ? 'AI search report' : report.kind === 'recheck' ? '30-day re-check' : 'Free snapshot'} ·{' '}
                       {report.domain}
                     </p>
                     <p className="text-xs text-text-secondary">

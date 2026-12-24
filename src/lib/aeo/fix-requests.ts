@@ -11,6 +11,7 @@ import { db } from '@/lib/db'
 import { aeoRun, business, fixRequest, pulseReport, user } from '@/lib/db/schema'
 import { sendEmail } from '@/lib/email/provider'
 import { appUrl, type EmailContent } from './emails'
+import { clientReportRun } from './report-access'
 import { getStripe, pulseTaxCode, stripeConfigured } from './payments'
 
 /**
@@ -116,7 +117,7 @@ async function openFixRequest(
     .from(aeoRun)
     .innerJoin(business, eq(business.id, aeoRun.businessId))
     .leftJoin(pulseReport, eq(pulseReport.runId, aeoRun.id))
-    .where(and(scope, eq(aeoRun.publicId, publicId), eq(aeoRun.tier, 'pulse')))
+    .where(and(scope, eq(aeoRun.publicId, publicId), clientReportRun))
     .limit(1)
   if (!row) return { ok: false, error: 'That report wasn’t found.' }
   if (row.reportStatus !== 'ready' || !row.fixes?.length) return { ok: false, error: 'This report’s fix list isn’t ready yet.' }

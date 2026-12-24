@@ -71,7 +71,7 @@ export function PulseReportView({
   return (
     <div>
       <OpenOnHash />
-      <p className="text-sm font-medium text-primary">Pulse report</p>
+      <p className="text-sm font-medium text-primary">{run.tier === 'monitor' ? 'Visibility and fix report' : 'Pulse report'}</p>
       <h1 className="mt-1 text-3xl font-bold tracking-tight text-dark sm:text-4xl">AI search report for {business.name}</h1>
       <p className="mt-2 text-sm text-text-secondary">
         {[business.domain, ...business.otherDomains].join(', ')} · {run.finishedAt ? dateFormat.format(run.finishedAt) : ''}
@@ -86,6 +86,14 @@ export function PulseReportView({
           At least one of {assistants} linked to your site when asked these buyer questions.
           {summary.namedCount > 0 && ` On ${summary.namedCount} more, an answer named your business without linking to it.`}
         </p>
+        {report.score !== null && (
+          <p className="mt-3 text-sm text-dark">
+            <span className="font-medium">AI Visibility Index: {report.score.toFixed(1)} out of 100.</span>{' '}
+            <span className="text-text-secondary">
+              It combines how often answers mention you, recommend you, link to you, and how high they place you.
+            </span>
+          </p>
+        )}
         {trend && (
           <p className={cn('mt-3 text-sm font-medium', delta > 0 ? 'text-success' : delta < 0 ? 'text-danger' : 'text-dark')}>
             {delta > 0 ? `Up ${delta}` : delta < 0 ? `Down ${-delta}` : 'No change'} from {trend.previousCited} of{' '}
@@ -132,7 +140,7 @@ export function PulseReportView({
         {report.reportStatus === 'ready' && fixes.length > 0 ? (
           <ol className="space-y-4">
             {fixes.map((fix, i) => (
-              <li key={fix.title}>
+              <li key={fix.title} className="print:break-inside-avoid">
                 <Card>
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-sm font-semibold text-text-secondary">{i + 1}.</span>
@@ -304,10 +312,11 @@ export function PulseReportView({
         </Section>
       )}
 
-      <Section title="Every question" intro="Open a question to read what each assistant answered.">
+      <Section title="Every question">
+        <p className="-mt-3 mb-4 text-sm text-text-secondary print:hidden">Open a question to read what each assistant answered.</p>
         <ul className="space-y-2">
           {summary.questions.map((q, i) => (
-            <li key={q.query} id={`q-${i}`} className="scroll-mt-20">
+            <li key={q.query} id={`q-${i}`} className="scroll-mt-20 print:break-inside-avoid">
               <details className="rounded-lg border border-border bg-white">
                 <summary className="cursor-pointer list-none px-4 py-3">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">

@@ -10,7 +10,7 @@ jest.mock('@/lib/db', () => {
 })
 
 // Imported after the mocks.
-import { linkSnapshotsQuery, ownedPulseRunQuery, snapshotReportsQuery } from '../business'
+import { linkSnapshotsQuery, ownedPulseRunQuery, pulseReportsQuery, snapshotReportsQuery } from '../business'
 import { profileChanged } from '../business'
 import { businessProfileSchema, confirmBriefSchema, CUSTOM_INDUSTRY } from '../schema'
 
@@ -76,7 +76,13 @@ describe('silo: queries are scoped to one business', () => {
     const { sql, params } = ownedPulseRunQuery('user-1', 'pub-1').toSQL()
     expect(sql).toContain('"business"."user_id" = $1')
     expect(sql).toContain('"aeo_run"."public_id" = $2')
-    expect(params).toEqual(expect.arrayContaining(['user-1', 'pub-1', 'pulse']))
+    expect(params).toEqual(expect.arrayContaining(['user-1', 'pub-1']))
+    // A monitor run is theirs to read only once its report was shared.
+    expect(sql).toMatch(/"tier" = 'pulse' or \("aeo_run"."tier" = 'monitor' and exists \([^)]*shared_at is not null/)
+  })
+
+  it('ties a shared report to the run being listed, even in a one-table query', () => {
+    expect(pulseReportsQuery('b-1').toSQL().sql).toContain('shared.run_id = "aeo_run"."id"')
   })
 
   it('lists reports only through the business id', () => {
