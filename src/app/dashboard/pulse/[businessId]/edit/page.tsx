@@ -8,18 +8,18 @@ import { getPulseBusiness } from '@/lib/aeo/pulse'
 import { activePanels } from '@/lib/aeo/requests'
 import { stateOptions } from '@/lib/aeo/states'
 import { requireAdmin } from '@/lib/session'
-import { editManagedBusiness } from '../../actions'
+import { editBusiness } from '../../actions'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Edit business | Pulse | BusinessPulse' }
 
-/** Edit a business the admin set up. A customer edits their own at /account/business. */
+/** Edit any business as the admin. Customers edit their own at /account/business. */
 export default async function EditBusinessPage({ params }: { params: Promise<{ businessId: string }> }) {
   await requireAdmin()
   const { businessId } = await params
   if (!z.uuid().safeParse(businessId).success) notFound()
   const [row, panels] = await Promise.all([getPulseBusiness(businessId), activePanels()])
-  if (!row || row.business.userId) notFound()
+  if (!row) notFound()
   const back = `/dashboard/pulse/${businessId}`
   return (
     <div className="max-w-2xl">
@@ -30,10 +30,11 @@ export default async function EditBusinessPage({ params }: { params: Promise<{ b
       <p className="mt-1 text-sm text-text-secondary">
         Changing a website, the industry, or the main service reads the site again (about $1), and the brief then needs
         confirming again.
+        {row.ownerEmail && ` ${row.ownerEmail} sees these changes in their account, and is emailed when a new brief is ready.`}
       </p>
       <Card className="mt-6">
         <BusinessForm
-          action={editManagedBusiness.bind(null, businessId)}
+          action={editBusiness.bind(null, businessId)}
           initial={businessFormValues(row.business, panels)}
           panels={panels}
           states={stateOptions()}

@@ -62,7 +62,7 @@ export default async function FixRequestPage({ params, searchParams }: Props) {
       )}
 
       <Card>
-        <h2 className="text-lg font-semibold text-dark">The {fix.issues.length} issues they asked about</h2>
+        <h2 className="text-lg font-semibold text-dark">The {fix.issues.length} issues in this request</h2>
         <ol className="mt-3 space-y-3 text-sm">
           {fix.issues.map((issue, i) => (
             <li key={issue.title}>

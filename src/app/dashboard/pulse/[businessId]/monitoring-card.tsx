@@ -1,10 +1,11 @@
 import Link from 'next/link'
+import { ConfirmSubmit } from '@/components/aeo/ConfirmSubmit'
 import { Card } from '@/components/ui/Card'
 import { PULSE_ENGINES } from '@/lib/aeo/config'
 import { defaultSchedule, getMonitorSchedule, listMonitorRuns, monitorSpentThisMonthUsd } from '@/lib/aeo/monitor-runs'
 import { estimateMonitorRunUsd, MONITOR_PLANS } from '@/lib/aeo/monitor-schedule'
 import { compareToPrevious } from '@/lib/aeo/visibility'
-import { runMonitorNowAction, saveMonitorScheduleAction } from '../actions'
+import { cancelRun, runMonitorNowAction, saveMonitorScheduleAction } from '../actions'
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 const field = 'mt-1 w-full rounded-md border border-border px-2 py-1 text-sm'
@@ -189,6 +190,15 @@ export async function MonitoringCard({ businessId, monitored }: { businessId: st
                     <Link href={`/dashboard/pulse/${businessId}/visibility/answers?run=${r.publicId}`} className="text-primary hover:underline">
                       Answers
                     </Link>
+                  )}
+                  {r.status === 'queued' && (
+                    <form action={cancelRun}>
+                      <input type="hidden" name="runId" value={r.id} />
+                      <input type="hidden" name="businessId" value={businessId} />
+                      <ConfirmSubmit message="Cancel this run? It hasn’t started, so it costs nothing more." className="p-0 text-danger hover:underline">
+                        Cancel
+                      </ConfirmSubmit>
+                    </form>
                   )}
                 </td>
               </tr>

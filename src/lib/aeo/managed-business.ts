@@ -1,5 +1,5 @@
 import 'server-only'
-import { and, eq, isNull, sql } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
 import { applyConfirmation, type AccountBrief, type ConfirmResult } from '@/lib/account/brief'
 import { profileChanged, profileValues, type SaveResult } from '@/lib/account/business'
 import type { BusinessProfileInput, ConfirmBriefInput } from '@/lib/account/schema'
@@ -8,9 +8,10 @@ import { business, businessBrief } from '@/lib/db/schema'
 import { queueBrief } from './brief-jobs'
 
 /**
- * Businesses the admin sets up with no customer login (business.user_id is
- * null), such as Saxon's own. Unlike src/lib/account, these functions take a
- * business id: every caller must be behind requireAdmin().
+ * What the admin does for a business: add one with no customer login
+ * (business.user_id is null), such as Saxon's own, and edit or confirm any
+ * business, with a login or without. Unlike src/lib/account, these functions
+ * take a business id: every caller must be behind requireAdmin().
  */
 
 const invalid = (field: string, error: string): SaveResult => ({ ok: false, field, error })
@@ -32,18 +33,17 @@ export async function createManagedBusiness(input: BusinessProfileInput): Promis
   return result
 }
 
-/** Edit a business with no login. A customer's own profile is theirs to change. */
-export async function updateManagedBusiness(businessId: string, input: BusinessProfileInput): Promise<SaveResult> {
+/** Edit any business. A customer's login stays attached; only the profile changes. */
+export async function updateBusinessAsAdmin(businessId: string, input: BusinessProfileInput): Promise<SaveResult> {
   const values = await profileValues(input)
   if (!values) return invalid('industry', 'Choose an industry from the list')
-  const mine = and(eq(business.id, businessId), isNull(business.userId))
-  const [before] = await db.select().from(business).where(mine).limit(1)
-  if (!before) return invalid('name', 'This business belongs to a customer login, so only they can change it.')
+  const [before] = await db.select().from(business).where(eq(business.id, businessId)).limit(1)
+  if (!before) return invalid('name', 'This business no longer exists.')
   if (before.domain !== values.domain) {
     const [taken] = await db.select({ name: business.name }).from(business).where(eq(business.domain, values.domain)).limit(1)
     if (taken) return invalid('website', `${taken.name} already uses this website.`)
   }
-  const [row] = await db.update(business).set({ ...values, updatedAt: new Date() }).where(mine).returning()
+  const [row] = await db.update(business).set({ ...values, updatedAt: new Date() }).where(eq(business.id, businessId)).returning()
   if (!row) return invalid('name', 'This business no longer exists.')
   // The admin asked for this change, so the once-a-day limit doesn't apply.
   if (profileChanged(before, row)) await queueBrief(row.id, { force: true })

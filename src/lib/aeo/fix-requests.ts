@@ -1,5 +1,5 @@
 import type Stripe from 'stripe'
-import { and, desc, eq, inArray } from 'drizzle-orm'
+import { and, desc, eq, inArray, isNotNull, type SQL } from 'drizzle-orm'
 import {
   adminFixPaidEmail,
   adminFixRequestedEmail,
@@ -72,12 +72,51 @@ export async function currentFixRequest(userId: string): Promise<(FixRequest & {
 
 /** Ask Saxon to fix the issues in one of the user's own Pulse reports. */
 export async function requestFix(userId: string, publicId: string, note: string): Promise<FixResult> {
+  const result = await openFixRequest(
+    publicId,
+    note,
+    eq(business.userId, userId),
+    'You already have a fix request open. Its status is on your account page.'
+  )
+  if (!result.ok) return result
+  const owner = await ownerOf(result.businessId)
+  if (owner) {
+    await notify(
+      process.env.AEO_ADMIN_EMAIL,
+      adminFixRequestedEmail({ businessName: owner.businessName, email: owner.email, issues: result.issues, id: result.id })
+    )
+  }
+  return { ok: true, id: result.id }
+}
+
+/**
+ * Open a fix request for a client, from any report. Callers must be behind
+ * requireAdmin(). Nothing is emailed until the admin sends the quote. The
+ * client pays from their account, so the business needs a customer login.
+ */
+export async function requestFixAsAdmin(publicId: string): Promise<FixResult> {
+  const result = await openFixRequest(
+    publicId,
+    '',
+    isNotNull(business.userId),
+    'This client already has a fix request open. It’s listed on the Pulse page.'
+  )
+  return result.ok ? { ok: true, id: result.id } : result
+}
+
+/** `scope` limits which businesses' reports can be found. */
+async function openFixRequest(
+  publicId: string,
+  note: string,
+  scope: SQL,
+  alreadyOpen: string
+): Promise<{ ok: true; id: string; businessId: string; issues: number } | { ok: false; error: string }> {
   const [row] = await db
     .select({ runId: aeoRun.id, businessId: business.id, fixes: pulseReport.fixes, reportStatus: pulseReport.status })
     .from(aeoRun)
     .innerJoin(business, eq(business.id, aeoRun.businessId))
     .leftJoin(pulseReport, eq(pulseReport.runId, aeoRun.id))
-    .where(and(eq(business.userId, userId), eq(aeoRun.publicId, publicId), eq(aeoRun.tier, 'pulse')))
+    .where(and(scope, eq(aeoRun.publicId, publicId), eq(aeoRun.tier, 'pulse')))
     .limit(1)
   if (!row) return { ok: false, error: 'That report wasn’t found.' }
   if (row.reportStatus !== 'ready' || !row.fixes?.length) return { ok: false, error: 'This report’s fix list isn’t ready yet.' }
@@ -87,21 +126,13 @@ export async function requestFix(userId: string, publicId: string, note: string)
     .from(fixRequest)
     .where(and(eq(fixRequest.businessId, row.businessId), inArray(fixRequest.status, OPEN_FIX_STATUSES)))
     .limit(1)
-  if (open) return { ok: false, error: 'You already have a fix request open. Its status is on your account page.' }
+  if (open) return { ok: false, error: alreadyOpen }
 
   const [created] = await db
     .insert(fixRequest)
     .values({ businessId: row.businessId, runId: row.runId, issues: row.fixes, clientNote: note.trim().slice(0, 2000), amountCents: fixPriceCents() })
     .returning({ id: fixRequest.id })
-
-  const owner = await ownerOf(row.businessId)
-  if (owner) {
-    await notify(
-      process.env.AEO_ADMIN_EMAIL,
-      adminFixRequestedEmail({ businessName: owner.businessName, email: owner.email, issues: row.fixes.length, id: created.id })
-    )
-  }
-  return { ok: true, id: created.id }
+  return { ok: true, id: created.id, businessId: row.businessId, issues: row.fixes.length }
 }
 
 /** Withdraw the user's open request before paying. */

@@ -117,14 +117,10 @@ export default async function PulseBusinessPage({ params, searchParams }: Props)
           {biz.otherDomains.length > 0 && ` + ${biz.otherDomains.join(', ')}`} · {row.ownerEmail ? `${row.ownerName} (${row.ownerEmail})` : 'No customer login'} ·{' '}
           {biz.panelSlug ?? `Custom: ${biz.customIndustry}`} · {biz.service} · {biz.city},{' '}
           {stateInfo(biz.state)?.name ?? biz.state}
-          {!row.ownerEmail && (
-            <>
-              {' · '}
-              <Link href={`/dashboard/pulse/${biz.id}/edit`} className="text-primary hover:underline">
-                Edit
-              </Link>
-            </>
-          )}
+          {' · '}
+          <Link href={`/dashboard/pulse/${biz.id}/edit`} className="text-primary hover:underline">
+            Edit
+          </Link>
         </p>
         {typeof notice === 'string' && (
           <p className="mt-4 rounded-md bg-success/10 px-3 py-2 text-sm text-success">{notice}</p>

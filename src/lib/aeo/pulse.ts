@@ -1,7 +1,7 @@
 import 'server-only'
-import { and, desc, eq, inArray, sql } from 'drizzle-orm'
+import { and, desc, eq, inArray, notExists, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { aeoRun, business, businessBrief, businessPanel, user } from '@/lib/db/schema'
+import { aeoRun, business, businessBrief, businessPanel, pulseOrder, user } from '@/lib/db/schema'
 import { PULSE_ENGINES } from './config'
 import { newPublicId } from './tokens'
 
@@ -88,6 +88,33 @@ export async function listPulseBusinesses(): Promise<PulseBusiness[]> {
     .leftJoin(user, eq(user.id, business.userId))
     .leftJoin(businessBrief, eq(businessBrief.businessId, business.id))
     .orderBy(business.name)
+}
+
+export function cancelQueuedRunQuery(runId: string) {
+  return db
+    .update(aeoRun)
+    .set({ status: 'failed', error: 'Canceled by an admin', finishedAt: new Date(), leaseToken: null, lockedAt: null })
+    .where(
+      and(
+        eq(aeoRun.id, runId),
+        eq(aeoRun.status, 'queued'),
+        inArray(aeoRun.tier, ['pulse', 'monitor']),
+        notExists(db.select({ id: pulseOrder.id }).from(pulseOrder).where(eq(pulseOrder.runId, aeoRun.id)))
+      )
+    )
+    .returning({ id: aeoRun.id })
+}
+
+/**
+ * Cancel a run still waiting in the queue. One the worker has started is left
+ * to finish, and a run a customer paid for is never canceled here: it would
+ * strand their payment.
+ */
+export async function cancelQueuedRun(runId: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  const canceled = await cancelQueuedRunQuery(runId)
+  if (canceled.length > 0) return { ok: true }
+  const [paid] = await db.select({ id: pulseOrder.id }).from(pulseOrder).where(eq(pulseOrder.runId, runId)).limit(1)
+  return { ok: false, error: paid ? 'A customer paid for this run, so it can’t be canceled here.' : 'Not canceled: the run has already started or finished.' }
 }
 
 export type PulseRunRow = {

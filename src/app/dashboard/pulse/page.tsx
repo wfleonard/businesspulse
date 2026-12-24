@@ -9,7 +9,7 @@ import { listOrders, revenueSince, stripeConfigured } from '@/lib/aeo/payments'
 import { listPulseBusinesses, listPulseRuns, type PulseBusiness, type PulseRunRow } from '@/lib/aeo/pulse'
 import { spentTodayUsd } from '@/lib/aeo/queue'
 import { requireAdmin } from '@/lib/session'
-import { emailMonitorWaitlist, startFreePulseRun } from './actions'
+import { cancelRun, emailMonitorWaitlist, startFreePulseRun } from './actions'
 import { pulseLaunchEmail } from '@/lib/access/emails'
 import { waitlistRecipients } from '@/lib/aeo/monitor'
 
@@ -242,6 +242,14 @@ export default async function PulsePage({ searchParams }: Props) {
                         >
                           Report
                         </Link>
+                      )}
+                      {run.status === 'queued' && (
+                        <form action={cancelRun}>
+                          <input type="hidden" name="runId" value={run.id} />
+                          <ConfirmSubmit message="Cancel this run? It hasn’t started, so it costs nothing more." className="p-0 text-danger hover:underline">
+                            Cancel
+                          </ConfirmSubmit>
+                        </form>
                       )}
                     </td>
                   </tr>

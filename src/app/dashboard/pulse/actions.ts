@@ -6,16 +6,16 @@ import { z } from 'zod'
 import { readBriefForm, readBusinessForm, type BriefFormState, type BusinessFormState } from '@/lib/account/forms'
 import { businessProfileSchema, confirmBriefSchema } from '@/lib/account/schema'
 import { recordAudit } from '@/lib/audit'
-import { confirmBriefAsAdmin, createManagedBusiness, updateManagedBusiness } from '@/lib/aeo/managed-business'
+import { confirmBriefAsAdmin, createManagedBusiness, updateBusinessAsAdmin } from '@/lib/aeo/managed-business'
 import { fieldErrors } from '@/lib/aeo/request-schema'
 import { queueBrief } from '@/lib/aeo/brief-jobs'
 import { approvePanel, queuePanelDraft, savePanelEdits } from '@/lib/aeo/business-panel-jobs'
 import { MAX_BUSINESS_QUESTIONS } from '@/lib/aeo/business-panel'
 import { cleanDomains, MAX_QUESTION_LENGTH } from '@/lib/aeo/panel-content'
 import { DRAFT_CATEGORIES } from '@/lib/aeo/panel-draft'
-import { startPulseRun } from '@/lib/aeo/pulse'
+import { cancelQueuedRun, startPulseRun } from '@/lib/aeo/pulse'
 import { queuePulseReport } from '@/lib/aeo/pulse-report-jobs'
-import { declineFix, finishFix, quoteFix, startFix } from '@/lib/aeo/fix-requests'
+import { declineFix, finishFix, quoteFix, requestFixAsAdmin, startFix } from '@/lib/aeo/fix-requests'
 import { emailWaitlist } from '@/lib/aeo/monitor'
 import { runMonitorNow, saveMonitorSchedule } from '@/lib/aeo/monitor-runs'
 import { monitorMode } from '@/lib/aeo/monitor-schedule'
@@ -39,6 +39,20 @@ export async function startFreePulseRun(formData: FormData): Promise<void> {
   if (!result.ok) done(result.error, true)
   await recordAudit({ userId: user.id, action: 'pulse.run_started', target: result.publicId })
   done('Pulse run queued. It asks every question on all four assistants and usually takes 30 to 60 minutes.')
+}
+
+const cancelSchema = z.object({ runId: z.uuid(), businessId: z.uuid().optional() })
+
+/** Cancel a Pulse or monitor run that hasn't started. Admins only. */
+export async function cancelRun(formData: FormData): Promise<void> {
+  const { user } = await requireAdmin()
+  const parsed = cancelSchema.safeParse(Object.fromEntries(formData))
+  if (!parsed.success) throw new Error('Invalid request')
+  const result = await cancelQueuedRun(parsed.data.runId)
+  if (result.ok) await recordAudit({ userId: user.id, action: 'pulse.run_canceled', target: parsed.data.runId })
+  const message = result.ok ? 'Run canceled.' : result.error
+  if (parsed.data.businessId) backTo(parsed.data.businessId, message, !result.ok)
+  done(message, !result.ok)
 }
 
 /** Read a business's site again now, ignoring the once-a-day limit. Admins only. */
@@ -73,14 +87,14 @@ export async function addManagedBusiness(_prev: BusinessFormState, formData: For
   backTo(result.business.id, 'Business added. Its site is being read, usually within a few minutes. Then confirm the brief here.')
 }
 
-/** Edit a business with no customer login. Admins only. */
-export async function editManagedBusiness(id: string, _prev: BusinessFormState, formData: FormData): Promise<BusinessFormState> {
+/** Edit any business, with a customer login or without. Admins only. */
+export async function editBusiness(id: string, _prev: BusinessFormState, formData: FormData): Promise<BusinessFormState> {
   const { user } = await requireAdmin()
   const target = z.uuid().parse(id)
   const values = readBusinessForm(formData)
   const parsed = businessProfileSchema.safeParse(values)
   if (!parsed.success) return { errors: fieldErrors(parsed.error), values }
-  const result = await updateManagedBusiness(target, parsed.data)
+  const result = await updateBusinessAsAdmin(target, parsed.data)
   if (!result.ok) return { errors: { [result.field]: result.error }, values }
   await recordAudit({ userId: user.id, action: 'pulse.business_edited', target })
   backTo(target, 'Saved. If the website, industry, or service changed, the site is read again and the brief needs confirming.')
@@ -209,6 +223,21 @@ function backToFix(id: string, message: string, isError = false): never {
   revalidatePath(path)
   revalidatePath('/dashboard/pulse')
   redirect(`${path}?${new URLSearchParams({ [isError ? 'error' : 'notice']: message })}`)
+}
+
+const reportId = z.object({ publicId: z.string().min(10).max(64) })
+
+/** Open a fix request from a client's report on their behalf. Admins only. */
+export async function requestFixForClient(formData: FormData): Promise<void> {
+  const { user } = await requireAdmin()
+  const parsed = reportId.safeParse(Object.fromEntries(formData))
+  if (!parsed.success) throw new Error('Invalid request')
+  const result = await requestFixAsAdmin(parsed.data.publicId)
+  if (!result.ok) {
+    redirect(`/dashboard/pulse/report/${parsed.data.publicId}?${new URLSearchParams({ error: result.error })}`)
+  }
+  await recordAudit({ userId: user.id, action: 'fix.requested_by_admin', target: result.id })
+  backToFix(result.id, 'Fix request opened. The client is emailed when you send the scope and amount.')
 }
 
 const quoteSchema = fixId.extend({
