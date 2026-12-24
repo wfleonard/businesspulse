@@ -6,7 +6,8 @@ import type { CannedPanelDefinition } from './index'
  * services. Buyers are security and identity leaders at midsize and large
  * organizations, who mostly hire nationally, so few questions name a town.
  *
- * Written 2026-12-24. Validate against a known business before relying on it.
+ * Written 2026-12-24. Domain lists corrected the same day from a live snapshot
+ * of an identity security consultancy.
  */
 export const identitySecurity: CannedPanelDefinition = {
   slug: 'identity-security',
@@ -91,6 +92,10 @@ export const identitySecurity: CannedPanelDefinition = {
     'techbehemoths.com', 'expertise.com', 'cloudtango.net', 'yelp.com', 'bbb.org',
     'facebook.com', 'instagram.com', 'linkedin.com', 'upwork.com', 'toptal.com',
     'indeed.com', 'glassdoor.com', 'ziprecruiter.com', 'dice.com',
+    // Partner directories, "top firms" lists, and lead databases.
+    'elioplus.com', 'themanifest.com', 'scoutner.com', 'techvendorindex.com', 'topfirmawards.com',
+    'partnerstandard.com', 'companyindexpro.com', 'peekwire.com', 'saaspicks.org', 'bytvio.com',
+    'gaugius.com', 'axiobench.com', 'aeroleads.com', 'revenuebase.ai', 'freelancermap.com',
   ],
 
   referenceDomains: [
@@ -100,6 +105,11 @@ export const identitySecurity: CannedPanelDefinition = {
     'omadaidentity.com', 'microsoft.com', 'ibm.com', 'oracle.com', 'broadcom.com',
     'google.com', 'amazon.com', 'hashicorp.com', 'jumpcloud.com', 'duo.com', 'rsa.com',
     'crowdstrike.com', 'paloaltonetworks.com', 'conductorone.com', 'lumos.com', 'zluri.com',
+    'sentinelone.com', 'netwrix.com', 'silverfort.com', 'miniorange.com', 'miniorange.in',
+    'descope.com', 'avatier.com', 'c1.ai', 'bravurasecurity.com', 'identityautomation.com',
+    'fischeridentity.com', 'securends.com', 'oleria.com', 'corma.io', 'idenhq.com', 'joinly.app',
+    'ezonboard.io', 'oak.id', 'infisign.ai', 'skycloak.io', 'cyberqp.ai', 'virima.com',
+    'insightrecon.com', 'sola.security', 'trio.so', 'qovery.com', 'rocket.net',
     // Regulators, standards, analysts, and trade press.
     'nist.gov', 'cisa.gov', 'hhs.gov', 'sec.gov', 'dfs.ny.gov', 'ffiec.gov',
     'pcisecuritystandards.org', 'isaca.org', 'sans.org', 'owasp.org', 'idpro.org', 'idsalliance.org',
@@ -108,5 +118,11 @@ export const identitySecurity: CannedPanelDefinition = {
     'zdnet.com', 'techrepublic.com', 'crn.com', 'forbes.com', 'investopedia.com',
     'wikipedia.org', 'reddit.com', 'quora.com', 'youtube.com', 'medium.com', 'github.com',
     'prnewswire.com', 'businesswire.com', 'globenewswire.com', 'einpresswire.com',
+    'securityboulevard.com', 'itbrief.asia', 'njbiz.com', 'incommon.org', 'cornell.edu', 'ucsc.edu',
+    // Law firms explaining the rules, independent guides, pay data, and training sites.
+    'debevoise.com', 'gtlaw.com', 'startwithidentity.com', 'learn-iam.com', 'ciam.wiki',
+    'nhimg.org', 'iamdevbox.com', 'guptadeepak.com', 'pamcost.com', 'rankozo.com',
+    'officestackguide.com', 'paymetriclabs.com', 'itjobswatch.co.uk', 'secappslearning.com',
+    'prosyllabus.com', 'brollyacademy.com', 'sailpointmasters.in',
   ],
 }

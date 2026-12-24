@@ -90,6 +90,15 @@ export async function sweepAbandonedPanelDrafts(): Promise<number> {
 
 export type PanelJobOutcome = { status: 'draft' | 'queued' | 'failed' | 'lost'; costUsd: number; questions: number; error?: string }
 
+/**
+ * The chosen industry first, then the ones the brief matched. The brief can
+ * predate the choice (the industry changed, or its panel is new), so the
+ * profile's panel is always included.
+ */
+export function librarySlugs(panelSlug: string | null, matched: { slug: string }[]): string[] {
+  return [...new Set([...(panelSlug ? [panelSlug] : []), ...matched.map((p) => p.slug)])]
+}
+
 /** Draft a business panel from the confirmed brief and the matching industry panels. */
 export async function processPanelDraft(
   job: ClaimedPanel,
@@ -109,8 +118,8 @@ export async function processPanelDraft(
   const { brief, confirmed } = row.brief
   const state = stateInfo(biz.state)
 
-  // The library: industry panels the brief matched, filled for this business. Falls back to the profile's panel.
-  const slugs = brief.industryPanels.length ? brief.industryPanels.map((p) => p.slug) : biz.panelSlug ? [biz.panelSlug] : []
+  // The library: industry panels for this business, filled in for it.
+  const slugs = librarySlugs(biz.panelSlug, brief.industryPanels)
   const panels = slugs.length
     ? await db.select().from(aeoPanel).where(and(inArray(aeoPanel.slug, slugs), eq(aeoPanel.isActive, true)))
     : []
