@@ -191,12 +191,13 @@ export function cleanBusinessPanel(
 
   const own = new Set(context.domains)
   const notOwn = (d: string) => !own.has(d) && ![...own].some((o) => d.endsWith(`.${o}`) || o.endsWith(`.${d}`))
-  const directoryDomains = cleanDomains([...output.directory_domains, ...context.library.flatMap((l) => l.directoryDomains)])
-    .filter(notOwn)
-    .slice(0, 40)
-  const referenceDomains = cleanDomains([...output.reference_domains, ...context.library.flatMap((l) => l.referenceDomains)])
-    .filter((d) => notOwn(d) && !directoryDomains.includes(d))
-    .slice(0, 60)
+  // Only the model's own suggestions are capped; the library's checked lists are kept whole.
+  const merge = (suggested: string[], limit: number, library: string[]) =>
+    cleanDomains([...cleanDomains(suggested).slice(0, limit), ...library]).filter(notOwn)
+  const directoryDomains = merge(output.directory_domains, 40, context.library.flatMap((l) => l.directoryDomains))
+  const referenceDomains = merge(output.reference_domains, 60, context.library.flatMap((l) => l.referenceDomains)).filter(
+    (d) => !directoryDomains.includes(d)
+  )
   return { questions, directoryDomains, referenceDomains }
 }
 

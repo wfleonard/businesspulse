@@ -121,6 +121,17 @@ describe('cleanBusinessPanel', () => {
     expect(cleaned.questions[1]).toMatchObject({ offering: 'general', origin: 'new' })
   })
 
+  it('caps the domains the model suggests but keeps every library domain', () => {
+    const hosts = (prefix: string, n: number) => Array.from({ length: n }, (_, i) => `${prefix}${i}.com`)
+    const big = [{ ...library[0], directoryDomains: hosts('dir', 50), referenceDomains: hosts('ref', 113) }]
+    const cleaned = cleanBusinessPanel(
+      { questions: many(30), directory_domains: hosts('newdir', 45), reference_domains: hosts('newref', 70) },
+      { ...context, library: big }
+    )
+    expect(cleaned.directoryDomains).toHaveLength(40 + 50)
+    expect(cleaned.referenceDomains).toHaveLength(60 + 113)
+  })
+
   it('refuses a draft too small to report on', () => {
     expect(() => cleanBusinessPanel({ questions: many(5), directory_domains: [], reference_domains: [] }, context)).toThrow(
       BusinessPanelError
