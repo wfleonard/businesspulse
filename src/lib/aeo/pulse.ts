@@ -73,18 +73,21 @@ export async function listPulseBusinesses(): Promise<PulseBusiness[]> {
       panelSlug: business.panelSlug,
       customIndustry: business.customIndustry,
       ownerEmail: user.email,
-      reports: sql<number>`(select count(*) from aeo_run r where r.business_id = ${business.id} and r.tier = 'pulse' and (r.status <> 'failed' or r.started_at is not null))::int`,
-      checks: sql<number>`(select count(*) from aeo_run r where r.business_id = ${business.id} and r.tier = 'monitor' and (r.status <> 'failed' or r.started_at is not null))::int`,
+      reports: sql<number>`(select count(*) from aeo_run r where r.business_id = ${business.id} and r.tier = 'pulse' and r.error is distinct from ${CANCELED_ERROR})::int`,
+      checks: sql<number>`(select count(*) from aeo_run r where r.business_id = ${business.id} and r.tier = 'monitor' and r.error is distinct from ${CANCELED_ERROR})::int`,
     })
     .from(business)
     .leftJoin(user, eq(user.id, business.userId))
     .orderBy(business.name)
 }
 
+/** The error on a run canceled before it started. Customers don't see those runs. */
+export const CANCELED_ERROR = 'Canceled by an admin'
+
 export function cancelQueuedRunQuery(runId: string) {
   return db
     .update(aeoRun)
-    .set({ status: 'failed', error: 'Canceled by an admin', finishedAt: new Date(), leaseToken: null, lockedAt: null })
+    .set({ status: 'failed', error: CANCELED_ERROR, finishedAt: new Date(), leaseToken: null, lockedAt: null })
     .where(
       and(
         eq(aeoRun.id, runId),

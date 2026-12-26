@@ -5,6 +5,7 @@ import { SignOutButton } from '@/components/auth/SignOutButton'
 import { SectionNav } from '@/components/ui/SectionNav'
 
 const MENU = [
+  { href: '/dashboard', label: 'Home', exact: true },
   { href: '/dashboard/aeo', label: 'Prospects' },
   { href: '/dashboard/pulse', label: 'Clients' },
   { href: '/dashboard/panels', label: 'Question libraries' },
