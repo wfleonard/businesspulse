@@ -86,7 +86,7 @@ function callToAction(publicId: string): string | null {
 /** Admins only: where this report is managed in the dashboard. */
 function dashboardLink(report: LoadedReport): { href: string; label: string } {
   return report.tier === 'pulse' || report.tier === 'monitor'
-    ? { href: '/dashboard/pulse', label: 'Back to Pulse' }
+    ? { href: '/dashboard/pulse', label: 'Back to Clients' }
     : { href: '/dashboard/aeo', label: 'Back to leads' }
 }
 

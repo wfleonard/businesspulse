@@ -59,13 +59,9 @@ export type PulseBusiness = {
   customIndustry: string
   /** Null when the admin set the business up with no login. */
   ownerEmail: string | null
-  runs: number
-  activeRun: boolean
-  briefStatus: (typeof businessBrief.$inferSelect)['status'] | null
-  /** Approved panel version and size, if any; and whether a draft waits for review. */
-  approvedVersion: number | null
-  approvedQuestions: number | null
-  draftWaiting: boolean
+  /** AI search reports and scheduled checks run for it, canceled ones left out. */
+  reports: number
+  checks: number
 }
 
 export async function listPulseBusinesses(): Promise<PulseBusiness[]> {
@@ -77,16 +73,11 @@ export async function listPulseBusinesses(): Promise<PulseBusiness[]> {
       panelSlug: business.panelSlug,
       customIndustry: business.customIndustry,
       ownerEmail: user.email,
-      runs: sql<number>`(select count(*) from aeo_run r where r.business_id = ${business.id} and r.tier = 'pulse')::int`,
-      activeRun: sql<boolean>`exists (select 1 from aeo_run r where r.business_id = ${business.id} and r.tier = 'pulse' and r.status in ('queued', 'running'))`,
-      briefStatus: businessBrief.status,
-      approvedVersion: sql<number | null>`(select p.version from business_panel p where p.business_id = ${business.id} and p.status = 'approved')`,
-      approvedQuestions: sql<number | null>`(select jsonb_array_length(p.questions) from business_panel p where p.business_id = ${business.id} and p.status = 'approved')`,
-      draftWaiting: sql<boolean>`exists (select 1 from business_panel p where p.business_id = ${business.id} and p.status = 'draft')`,
+      reports: sql<number>`(select count(*) from aeo_run r where r.business_id = ${business.id} and r.tier = 'pulse' and (r.status <> 'failed' or r.started_at is not null))::int`,
+      checks: sql<number>`(select count(*) from aeo_run r where r.business_id = ${business.id} and r.tier = 'monitor' and (r.status <> 'failed' or r.started_at is not null))::int`,
     })
     .from(business)
     .leftJoin(user, eq(user.id, business.userId))
-    .leftJoin(businessBrief, eq(businessBrief.businessId, business.id))
     .orderBy(business.name)
 }
 
@@ -120,6 +111,9 @@ export async function cancelQueuedRun(runId: string): Promise<{ ok: true } | { o
 export type PulseRunRow = {
   id: string
   publicId: string
+  /** `pulse` is the one-time AI search report; `monitor` is a scheduled check. */
+  tier: 'pulse' | 'monitor'
+  businessId: string
   businessName: string
   domain: string
   status: 'queued' | 'running' | 'done' | 'failed'
@@ -135,11 +129,14 @@ export type PulseRunRow = {
   answersByEngine: Record<string, number>
 }
 
-export async function listPulseRuns(limit = 25, businessId?: string): Promise<PulseRunRow[]> {
+/** Recent AI search reports (and scheduled checks, if asked for), newest first; of one business or all. */
+export async function listPulseRuns(limit = 25, businessId?: string, tiers: PulseRunRow['tier'][] = ['pulse']): Promise<PulseRunRow[]> {
   const runs = await db
     .select({
       id: aeoRun.id,
       publicId: aeoRun.publicId,
+      tier: aeoRun.tier,
+      businessId: business.id,
       businessName: business.name,
       domain: aeoRun.domain,
       status: aeoRun.status,
@@ -154,7 +151,7 @@ export async function listPulseRuns(limit = 25, businessId?: string): Promise<Pu
     })
     .from(aeoRun)
     .innerJoin(business, eq(business.id, aeoRun.businessId))
-    .where(and(eq(aeoRun.tier, 'pulse'), businessId ? eq(aeoRun.businessId, businessId) : undefined))
+    .where(and(inArray(aeoRun.tier, tiers), businessId ? eq(aeoRun.businessId, businessId) : undefined))
     .orderBy(desc(aeoRun.createdAt))
     .limit(limit)
   if (runs.length === 0) return []
@@ -172,7 +169,7 @@ export async function listPulseRuns(limit = 25, businessId?: string): Promise<Pu
     byRun.set(row.run_id, entry)
   }
 
-  return runs.map((run) => ({ ...run, costUsd: Number(run.costUsd), answersByEngine: byRun.get(run.id) ?? {} }))
+  return runs.map((run) => ({ ...run, tier: run.tier as PulseRunRow['tier'], costUsd: Number(run.costUsd), answersByEngine: byRun.get(run.id) ?? {} }))
 }
 
 /** One business with its brief, for the admin review page. */

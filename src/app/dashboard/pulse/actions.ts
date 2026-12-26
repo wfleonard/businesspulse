@@ -23,9 +23,9 @@ import { monitorMode } from '@/lib/aeo/monitor-schedule'
 import { competitorSchema, setCompetitor } from '@/lib/aeo/visibility-data'
 import { requireAdmin } from '@/lib/session'
 
-function done(notice: string, isError = false): never {
-  revalidatePath('/dashboard/pulse')
-  redirect(`/dashboard/pulse?${new URLSearchParams({ [isError ? 'error' : 'notice']: notice })}`)
+function backToChecks(notice: string, isError = false): never {
+  revalidatePath('/dashboard/pulse', 'layout')
+  redirect(`/dashboard/pulse/checks?${new URLSearchParams({ [isError ? 'error' : 'notice']: notice })}`)
 }
 
 const businessId = z.object({ businessId: z.uuid() })
@@ -53,7 +53,7 @@ export async function cancelRun(formData: FormData): Promise<void> {
   if (result.ok) await recordAudit({ userId: user.id, action: 'pulse.run_canceled', target: parsed.data.runId })
   const message = result.ok ? 'Canceled.' : result.error
   if (parsed.data.businessId) backTo(parsed.data.businessId, 'checks', message, !result.ok)
-  done(message, !result.ok)
+  backToChecks(message, !result.ok)
 }
 
 /** Read a business's site again now, ignoring the once-a-day limit. Admins only. */
@@ -271,7 +271,6 @@ const fixId = z.object({ fixId: z.uuid() })
 function backToFix(id: string, message: string, isError = false): never {
   const path = `/dashboard/pulse/fix/${id}`
   revalidatePath('/dashboard/pulse', 'layout')
-  revalidatePath('/dashboard/pulse')
   redirect(`${path}?${new URLSearchParams({ [isError ? 'error' : 'notice']: message })}`)
 }
 
@@ -348,9 +347,9 @@ export async function emailMonitorWaitlist(): Promise<void> {
   const { user } = await requireAdmin()
   const result = await emailWaitlist()
   await recordAudit({ userId: user.id, action: 'pulse.waitlist_emailed', target: `${result.sent} sent, ${result.failed} failed` })
-  revalidatePath('/dashboard/pulse')
+  revalidatePath('/dashboard/pulse/waitlist')
   redirect(
-    `/dashboard/pulse?${new URLSearchParams({
+    `/dashboard/pulse/waitlist?${new URLSearchParams({
       [result.failed ? 'error' : 'notice']: `Waitlist email: ${result.sent} sent${result.failed ? `, ${result.failed} failed (press again to retry those)` : ''}.`,
     })}`
   )

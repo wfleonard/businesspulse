@@ -1,5 +1,5 @@
 import type Stripe from 'stripe'
-import { and, desc, eq, inArray, isNotNull, type SQL } from 'drizzle-orm'
+import { and, desc, eq, inArray, isNotNull, type SQL, sql } from 'drizzle-orm'
 import {
   adminFixPaidEmail,
   adminFixRequestedEmail,
@@ -69,6 +69,17 @@ export async function currentFixRequest(userId: string): Promise<(FixRequest & {
     .orderBy(desc(fixRequest.createdAt))
     .limit(1)
   return row ? { ...row.request, reportPublicId: row.reportPublicId } : null
+}
+
+/** Requests waiting for the admin: new ones to quote, and paid ones to start. */
+export async function countFixesWaiting(): Promise<{ toQuote: number; toStart: number }> {
+  const rows = await db
+    .select({ status: fixRequest.status, n: sql<number>`count(*)::int` })
+    .from(fixRequest)
+    .where(inArray(fixRequest.status, ['requested', 'paid']))
+    .groupBy(fixRequest.status)
+  const of = (status: FixStatus) => Number(rows.find((r) => r.status === status)?.n ?? 0)
+  return { toQuote: of('requested'), toStart: of('paid') }
 }
 
 /** A business's open fix request, for the admin. */
