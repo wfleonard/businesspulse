@@ -3,6 +3,7 @@ import { and, desc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { queueBrief } from '@/lib/aeo/brief-jobs'
 import { aeoPanel, aeoRecheck, aeoRequest, aeoRun, business } from '@/lib/db/schema'
+import { CANCELED_ERROR } from '@/lib/aeo/pulse'
 import { clientReportRun } from '@/lib/aeo/report-access'
 import { CUSTOM_INDUSTRY, type BusinessProfileInput } from './schema'
 
@@ -136,7 +137,10 @@ export function snapshotReportsQuery(businessId: string) {
     .orderBy(desc(aeoRun.createdAt))
 }
 
-/** The business's Pulse runs, and the monitor runs whose report was shared with it. */
+/** A run we canceled before it started is our business, not a report that failed them. */
+const notCanceled = sql`${aeoRun.error} is distinct from ${CANCELED_ERROR}`
+
+/** The business's Pulse runs, and the monitor runs whose report was shared with it. Canceled ones are left out. */
 export function pulseReportsQuery(businessId: string) {
   return db
     .select({
@@ -148,7 +152,7 @@ export function pulseReportsQuery(businessId: string) {
       createdAt: aeoRun.createdAt,
     })
     .from(aeoRun)
-    .where(and(eq(aeoRun.businessId, businessId), clientReportRun))
+    .where(and(eq(aeoRun.businessId, businessId), clientReportRun, notCanceled))
 }
 
 /**
@@ -162,7 +166,7 @@ export function ownedPulseRunQuery(userId: string, publicId: string) {
     .select({ id: aeoRun.id })
     .from(aeoRun)
     .innerJoin(business, eq(business.id, aeoRun.businessId))
-    .where(and(eq(business.userId, userId), eq(aeoRun.publicId, publicId), clientReportRun))
+    .where(and(eq(business.userId, userId), eq(aeoRun.publicId, publicId), clientReportRun, notCanceled))
     .limit(1)
 }
 

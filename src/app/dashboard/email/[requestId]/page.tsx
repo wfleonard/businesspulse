@@ -7,7 +7,7 @@ import { getEmailLead, leadFields, listTemplates, sendsForRequest } from '@/lib/
 import { requireAdmin } from '@/lib/session'
 
 export const dynamic = 'force-dynamic'
-export const metadata = { title: 'Email a lead | BusinessPulse' }
+export const metadata = { title: 'Email a prospect | BusinessPulse' }
 
 type Props = { params: Promise<{ requestId: string }> }
 

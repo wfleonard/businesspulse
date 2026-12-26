@@ -3,7 +3,7 @@ import crypto from 'crypto'
 import { and, desc, eq, sql } from 'drizzle-orm'
 import { auth } from '@/lib/auth'
 import { db } from '@/lib/db'
-import { accessRequest, account, user, type UserRole } from '@/lib/db/schema'
+import { accessRequest, account, business, user, type UserRole } from '@/lib/db/schema'
 import { sendEmail, type SendResult } from '@/lib/email/provider'
 import { adminAccessRequestEmail } from './emails'
 import type { AccessRequestInput } from './schema'
@@ -128,6 +128,9 @@ export type UserRow = {
   role: UserRole
   createdAt: Date
   hasPassword: boolean
+  /** The customer's own business, once they've set it up. */
+  businessId: string | null
+  businessName: string | null
 }
 
 export async function listUsers(): Promise<UserRow[]> {
@@ -140,8 +143,11 @@ export async function listUsers(): Promise<UserRow[]> {
       createdAt: user.createdAt,
       // Spelled out: inside a subquery, ${user.id} would render as a bare "id" and match the account's own id.
       hasPassword: sql<boolean>`exists (select 1 from account a where a.user_id = "user"."id" and a.provider_id = 'credential' and a.password is not null)`,
+      businessId: business.id,
+      businessName: business.name,
     })
     .from(user)
+    .leftJoin(business, eq(business.userId, user.id))
     .orderBy(user.role, user.createdAt)
 }
 

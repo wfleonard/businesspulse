@@ -229,6 +229,9 @@ export function buildReport(
 }
 
 export type LoadedReport = {
+  /** The run's own id, for admin links only. */
+  runId: string
+  businessId: string | null
   publicId: string
   domain: string
   /** Other sites the business runs; the report counted their citations as its own. */
@@ -275,6 +278,7 @@ export async function loadReport(publicId: string, detail: ReportDetail = 'highl
       businessPanelId: aeoRun.businessPanelId,
       // Pulse runs belong to a client business and carry its name.
       clientName: business.name,
+      businessId: business.id,
     })
     .from(aeoRun)
     .leftJoin(business, eq(business.id, aeoRun.businessId))
@@ -290,6 +294,8 @@ export async function loadReport(publicId: string, detail: ReportDetail = 'highl
     .limit(1)
 
   const base = {
+    runId: run.id,
+    businessId: run.businessId,
     publicId: run.publicId,
     domain: run.domain,
     otherDomains: run.otherDomains,

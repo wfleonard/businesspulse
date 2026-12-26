@@ -24,11 +24,11 @@ export function adminAccessRequestEmail(args: { name: string; email: string; not
     .join('')
   return {
     subject: `[BusinessPulse] Access request: ${args.name} (${args.email})`,
-    html: page(`<p style="margin:0 0 16px">Someone asked for a BusinessPulse login. Anyone you approve can see every lead and report.</p>
+    html: page(`<p style="margin:0 0 16px">Someone asked for a BusinessPulse login. Anyone you approve can see every prospect, client, and report.</p>
 <table style="border-collapse:collapse">${rows}</table>
 <p style="margin:16px 0 0"><a href="${escapeHtml(review)}" style="color:#2563eb">Approve or decline it</a></p>`),
     text: [
-      'Someone asked for a BusinessPulse login. Anyone you approve can see every lead and report.',
+      'Someone asked for a BusinessPulse login. Anyone you approve can see every prospect, client, and report.',
       '',
       ...facts.map(([label, value]) => `${label}: ${value}`),
       '',
@@ -94,21 +94,21 @@ export function briefReadyEmail(args: { name: string; businessName: string }): E
 /** For the admin: a client confirmed their brief, so their panel can be drafted. */
 export function adminBriefConfirmedEmail(args: { businessName: string; domain: string; email: string; businessId: string }): EmailContent {
   const url = appUrl(`/dashboard/pulse/${args.businessId}`)
-  const lead = `${args.businessName} (${args.domain}, ${args.email}) confirmed their business brief.`
+  const lead = `${args.businessName} (${args.domain}, ${args.email}) confirmed their business profile.`
   return {
-    subject: `[BusinessPulse] Brief confirmed: ${args.businessName}`,
+    subject: `[BusinessPulse] Business profile confirmed: ${args.businessName}`,
     html: page(`<p style="margin:0 0 16px">${escapeHtml(lead)}</p>
-<p style="margin:0"><a href="${escapeHtml(url)}" style="color:#2563eb">See the brief and their changes</a></p>`),
-    text: [lead, '', `See the brief and their changes: ${url}`].join('\n'),
+<p style="margin:0"><a href="${escapeHtml(url)}" style="color:#2563eb">See the business profile and their changes</a></p>`),
+    text: [lead, '', `See the business profile and their changes: ${url}`].join('\n'),
   }
 }
 
 /** For the admin: a business panel draft is ready to review. */
 export function adminPanelDraftEmail(args: { businessName: string; businessId: string; version: number; questions: number }): EmailContent {
   const url = appUrl(`/dashboard/pulse/${args.businessId}`)
-  const lead = `A ${args.questions}-question panel (version ${args.version}) is drafted for ${args.businessName} and waiting for your review.`
+  const lead = `${args.questions} questions (version ${args.version}) are drafted for ${args.businessName} and waiting for your review.`
   return {
-    subject: `[BusinessPulse] Panel to review: ${args.businessName}`,
+    subject: `[BusinessPulse] Questions to review: ${args.businessName}`,
     html: page(`<p style="margin:0 0 16px">${escapeHtml(lead)}</p>
 <p style="margin:0"><a href="${escapeHtml(url)}" style="color:#2563eb">Review and approve it</a></p>`),
     text: [lead, '', `Review and approve it: ${url}`].join('\n'),
@@ -151,7 +151,7 @@ ${detail}<p style="margin:0 0 16px"><a href="${escapeHtml(url)}" style="display:
 /** For the admin: a client asked for the fix. */
 export function adminFixRequestedEmail(args: { businessName: string; email: string; issues: number; id: string }): EmailContent {
   const url = appUrl(`/dashboard/pulse/fix/${args.id}`)
-  const lead = `${args.businessName} (${args.email}) asked you to fix the ${args.issues} issues in their Pulse report.`
+  const lead = `${args.businessName} (${args.email}) asked you to fix the ${args.issues} issues in their AI search report.`
   return {
     subject: `[BusinessPulse] Fix requested: ${args.businessName}`,
     html: page(`<p style="margin:0 0 16px">${escapeHtml(lead)}</p>
@@ -191,7 +191,7 @@ export function fixDoneEmail(args: { name: string; businessName: string; note: s
     lead: `We've finished the fixes on ${args.businessName}'s website.`,
     detail: args.note || undefined,
     action: 'Open your account',
-    after: 'AI assistants take a while to notice changes. Your next Pulse report shows what changed since the fix.',
+    after: 'AI assistants take a while to notice changes. Your next AI search report shows what changed since the fix.',
   })
 }
 
@@ -233,10 +233,10 @@ export function pulseLaunchEmail(args: { domain: string }): EmailContent {
 /** For the admin: enough snapshots asked about an industry with no panel to be worth building one. */
 export function adminPanelDemandEmail(args: { industry: string; count: number; slug: string }): EmailContent {
   const url = appUrl(`/dashboard/panels/backlog/${args.slug}`)
-  const lead = `${args.count} businesses have run a free snapshot for "${args.industry}", which has no industry panel yet. Their questions were written on the spot from each website.`
-  const after = 'Draft a panel from the backlog page, review it, and publish it, and future snapshots in this industry use it.'
+  const lead = `${args.count} businesses have run a free snapshot for "${args.industry}", which has no question library yet. Their questions were written on the spot from each website.`
+  const after = 'Draft a question library from the backlog page, review it, and publish it, and future snapshots in this industry use it.'
   return {
-    subject: `[BusinessPulse] Panel worth building: ${args.industry}`,
+    subject: `[BusinessPulse] Question library worth building: ${args.industry}`,
     html: page(`<p style="margin:0 0 16px">${escapeHtml(lead)}</p>
 <p style="margin:0 0 16px"><a href="${escapeHtml(url)}" style="color:#2563eb">Open it on the backlog</a></p>
 <p style="margin:0;color:#64748b">${escapeHtml(after)}</p>`),

@@ -9,6 +9,7 @@ import { offersMonitor } from '@/lib/aeo/monitor'
 import { pulsePriceCents } from '@/lib/aeo/payments'
 
 const PULSE_PRICE_USD = Math.round(pulsePriceCents() / 100)
+import { Breadcrumbs, type Crumb } from '@/components/ui/Breadcrumbs'
 import { Card } from '@/components/ui/Card'
 import { getSession, isAdmin } from '@/lib/session'
 import { loadReport, siteList, type LoadedReport, type ReportSummary, type Verdict } from '@/lib/aeo/report'
@@ -44,7 +45,7 @@ function formatDate(date: Date | null): string {
   return date ? new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZone: 'UTC' }).format(date) : ''
 }
 
-function Shell({ children }: { children: React.ReactNode }) {
+function Shell({ children, crumbs }: { children: React.ReactNode; crumbs?: Crumb[] }) {
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10 sm:py-14">
       <Link href="/" className="inline-block" aria-label="BusinessPulse home">
@@ -57,6 +58,11 @@ function Shell({ children }: { children: React.ReactNode }) {
           className="h-auto w-36 sm:w-44"
         />
       </Link>
+      {crumbs && (
+        <div className="mt-6">
+          <Breadcrumbs items={crumbs} />
+        </div>
+      )}
       {children}
     </main>
   )
@@ -83,11 +89,21 @@ function callToAction(publicId: string): string | null {
  * `full` is the signed-in view: every question and its whole answer, without
  * the sales cards, and without counting as a customer's report view.
  */
-/** Admins only: where this report is managed in the dashboard. */
-function dashboardLink(report: LoadedReport): { href: string; label: string } {
-  return report.tier === 'pulse' || report.tier === 'monitor'
-    ? { href: '/dashboard/pulse', label: 'Back to Clients' }
-    : { href: '/dashboard/aeo', label: 'Back to leads' }
+/** Back to where a signed-in person opened this from. A visitor with only the link gets none. */
+function crumbsFor(report: LoadedReport, viewer: 'admin' | 'customer'): Crumb[] {
+  if (viewer === 'customer') return [{ label: 'Your reports', href: '/account/reports' }, { label: 'Free snapshot' }]
+  if (report.tier === 'pulse' || report.tier === 'monitor') {
+    return [
+      { label: 'Clients', href: '/dashboard/pulse' },
+      ...(report.businessId ? [{ label: report.businessName, href: `/dashboard/pulse/${report.businessId}` }] : []),
+      { label: 'Report' },
+    ]
+  }
+  return [
+    { label: 'Prospects', href: '/dashboard/aeo' },
+    { label: report.businessName, href: `/dashboard/aeo/${report.runId}` },
+    { label: 'Report' },
+  ]
 }
 
 function Report({
@@ -95,11 +111,13 @@ function Report({
   summary,
   full,
   admin,
+  crumbs,
 }: {
   report: LoadedReport
   summary: ReportSummary
   full: boolean
   admin: boolean
+  crumbs?: Crumb[]
 }) {
   const engineNames = report.engines.map((e) => ENGINE_NAMES[e.engine] ?? e.engine)
   const assistants = engineNames.length ? engineNames.join(', ') : 'AI search'
@@ -109,12 +127,9 @@ function Report({
   const cta = callToAction(report.publicId)
 
   return (
-    <Shell>
+    <Shell crumbs={crumbs}>
       {admin && (
-        <p className="mt-6 flex flex-wrap gap-x-4 gap-y-1 rounded-md border border-border bg-white px-3 py-2 text-xs text-text-secondary">
-          <Link href={dashboardLink(report).href} className="font-medium text-primary hover:underline">
-            {dashboardLink(report).label}
-          </Link>
+        <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 rounded-md border border-border bg-white px-3 py-2 text-xs text-text-secondary">
           {full ? (
             <span>
               Full report: every question, visible only when signed in.{' '}
@@ -306,16 +321,18 @@ function Report({
 export default async function ReportPage({ params, searchParams }: Props) {
   const { publicId } = await params
   // The full view is for us: admins only. Anyone else asking for it, customers included, gets the customer's report.
-  const admin = isAdmin(await getSession())
+  const session = await getSession()
+  const admin = isAdmin(session)
   const full = (await searchParams).full === '1' && admin
   const report = await loadReport(publicId, full ? 'full' : 'highlights')
   if (!report) notFound()
   // Pulse and monitor reports aren't public links: clients read them in their account.
   if ((report.tier === 'pulse' || report.tier === 'monitor') && !admin) notFound()
+  const crumbs = session ? crumbsFor(report, admin ? 'admin' : 'customer') : undefined
 
   if (report.status === 'queued' || report.status === 'running') {
     return (
-      <Shell>
+      <Shell crumbs={crumbs}>
         <AutoRefresh seconds={15} />
         <Card className="mt-8 text-center">
           <h1 className="text-xl font-bold text-dark">Your report is being prepared</h1>
@@ -330,7 +347,7 @@ export default async function ReportPage({ params, searchParams }: Props) {
 
   if (report.status === 'failed' || !report.summary) {
     return (
-      <Shell>
+      <Shell crumbs={crumbs}>
         <Card className="mt-8 text-center">
           <h1 className="text-xl font-bold text-dark">We couldn&apos;t finish this report</h1>
           <p className="mt-3 text-sm text-text-secondary">
@@ -342,5 +359,5 @@ export default async function ReportPage({ params, searchParams }: Props) {
     )
   }
 
-  return <Report report={report} summary={report.summary} full={full} admin={admin} />
+  return <Report report={report} summary={report.summary} full={full} admin={admin} crumbs={crumbs} />
 }

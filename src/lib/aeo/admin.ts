@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, gte, isNotNull, isNull, lte, sql, type SQL } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { aeoPanel, aeoRequest, aeoResult, aeoRun } from '@/lib/db/schema'
+import { aeoPanel, aeoRequest, aeoResult, aeoRun, business } from '@/lib/db/schema'
 import { workerConfig } from './config'
 import type { LeadFilters, LeadStatus } from './lead-filters'
 import { spentTodayUsd } from './queue'
@@ -151,6 +151,34 @@ export async function generatedServiceCounts() {
 
 export async function panelOptions() {
   return db.select({ slug: aeoPanel.slug, name: aeoPanel.name }).from(aeoPanel).orderBy(asc(aeoPanel.name))
+}
+
+/** The client whose website this prospect's snapshot measured, if they're already a client. */
+export async function clientByDomain(domain: string): Promise<{ id: string; name: string } | null> {
+  const [row] = await db.select({ id: business.id, name: business.name }).from(business).where(eq(business.domain, domain)).limit(1)
+  return row ?? null
+}
+
+/** What a prospect's snapshot already tells us about the business, to start the new client form with. */
+export async function prospectProfile(runId: string) {
+  if (!UUID.test(runId)) return null
+  const [row] = await db
+    .select({
+      domain: aeoRun.domain,
+      otherDomains: aeoRun.otherDomains,
+      name: aeoRequest.businessName,
+      email: aeoRequest.email,
+      service: aeoRequest.service,
+      city: aeoRequest.city,
+      state: aeoRequest.state,
+      panelSlug: aeoRequest.panelSlug,
+    })
+    .from(aeoRun)
+    .leftJoin(aeoRequest, eq(aeoRequest.runId, aeoRun.id))
+    .where(eq(aeoRun.id, runId))
+    .orderBy(asc(aeoRequest.createdAt))
+    .limit(1)
+  return row ?? null
 }
 
 export async function loadRunDetail(runId: string) {

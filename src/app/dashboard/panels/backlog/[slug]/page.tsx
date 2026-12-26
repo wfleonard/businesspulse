@@ -8,7 +8,7 @@ import { requireAdmin } from '@/lib/session'
 import { setBacklogStatus } from '../../actions'
 
 export const dynamic = 'force-dynamic'
-export const metadata = { title: 'Backlog panel | BusinessPulse' }
+export const metadata = { title: 'Question library idea | BusinessPulse' }
 
 type Props = { params: Promise<{ slug: string }> }
 

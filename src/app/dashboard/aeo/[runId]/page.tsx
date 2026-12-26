@@ -6,7 +6,7 @@ import { CopyButton } from '@/components/aeo/CopyButton'
 import { appUrl } from '@/lib/aeo/emails'
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs'
 import { Card } from '@/components/ui/Card'
-import { loadRunDetail } from '@/lib/aeo/admin'
+import { clientByDomain, loadRunDetail } from '@/lib/aeo/admin'
 import { workerConfig } from '@/lib/aeo/config'
 import { describeRunState } from '@/lib/aeo/run-status'
 import { LEAD_STATUSES } from '@/lib/aeo/lead-filters'
@@ -73,7 +73,8 @@ export default async function RunDetailPage({ params, searchParams }: Props) {
   if (!detail) notFound()
 
   const { run, requests, results, panelName, bookingClicks, recheck } = detail
-  const title = requests[0]?.businessName ?? run.domain
+  const title = requests[0]?.businessName || run.domain
+  const client = await clientByDomain(run.domain)
   const generated = run.generatedPanel
   const answered = results.filter((r) => !r.error).length
   const reportUrl = appUrl(`/report/${run.publicId}`)
@@ -91,24 +92,34 @@ export default async function RunDetailPage({ params, searchParams }: Props) {
           <div>
             <h1 className="text-2xl font-bold text-dark">{title}</h1>
             <p className="mt-1 text-text-secondary">{siteList(run.domain, run.otherDomains, 'and')}</p>
+            <p className="mt-1 text-sm">
+              {client ? (
+                <>
+                  <span className="text-text-secondary">Client: </span>
+                  <Link href={`/dashboard/pulse/${client.id}`} className="font-medium text-primary hover:underline">
+                    {client.name}
+                  </Link>
+                </>
+              ) : (
+                <Link href={`/dashboard/pulse/new?from=${run.id}`} className="font-medium text-primary hover:underline">
+                  Add as a client
+                </Link>
+              )}
+            </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <a
+            <Link
               href={`/report/${run.publicId}`}
-              target="_blank"
-              rel="noopener noreferrer"
               className="rounded-md border border-border bg-white px-3 py-1.5 text-sm font-medium text-dark hover:bg-gray-50"
             >
               Public report
-            </a>
-            <a
+            </Link>
+            <Link
               href={`/report/${run.publicId}?full=1`}
-              target="_blank"
-              rel="noopener noreferrer"
               className="rounded-md border border-border bg-white px-3 py-1.5 text-sm font-medium text-dark hover:bg-gray-50"
             >
               Full report
-            </a>
+            </Link>
             <form action={rerunSnapshot}>
               <input type="hidden" name="runId" value={run.id} />
               <ConfirmSubmit

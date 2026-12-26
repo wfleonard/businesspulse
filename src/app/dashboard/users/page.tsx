@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import Link from 'next/link'
 import { ConfirmSubmit } from '@/components/aeo/ConfirmSubmit'
 import { listAccessRequests, listUsers, type AccessRequestRow } from '@/lib/access/requests'
 import { requireAdmin } from '@/lib/session'
@@ -87,7 +88,7 @@ export default async function UsersPage({ searchParams }: Props) {
                           <form action={approveRequest}>
                             <input type="hidden" name="requestId" value={r.id} />
                             <ConfirmSubmit
-                              message={`Give ${r.name} (${r.email}) a login? They'll see every lead and report.`}
+                              message={`Give ${r.name} (${r.email}) a login? They'll see every prospect, client, and report.`}
                               className="bg-primary px-2 py-1 text-xs text-white hover:bg-primary/90"
                             >
                               Approve
@@ -118,6 +119,7 @@ export default async function UsersPage({ searchParams }: Props) {
               <tr>
                 <th className="px-3 py-2 font-medium">Person</th>
                 <th className="px-3 py-2 font-medium">Role</th>
+                <th className="px-3 py-2 font-medium">Business</th>
                 <th className="px-3 py-2 font-medium">Since</th>
                 <th className="px-3 py-2 font-medium">Password</th>
                 <th className="px-3 py-2">
@@ -137,6 +139,15 @@ export default async function UsersPage({ searchParams }: Props) {
                   </td>
                   <td className={`px-3 py-2 capitalize ${u.role === 'admin' ? 'text-dark' : 'text-text-secondary'}`}>
                     {u.role}
+                  </td>
+                  <td className="px-3 py-2">
+                    {u.businessId ? (
+                      <Link href={`/dashboard/pulse/${u.businessId}`} className="text-primary hover:underline">
+                        {u.businessName}
+                      </Link>
+                    ) : (
+                      <span className="text-text-secondary">None</span>
+                    )}
                   </td>
                   <td className="whitespace-nowrap px-3 py-2 text-text-secondary">{formatDate(u.createdAt)}</td>
                   <td className="whitespace-nowrap px-3 py-2">

@@ -122,7 +122,7 @@ export async function requestFixAsAdmin(publicId: string): Promise<FixResult> {
     publicId,
     '',
     isNotNull(business.userId),
-    'This client already has a fix request open. It’s listed on the Pulse page.'
+    'This client already has a fix request open. It’s listed under Clients, Fix requests.'
   )
   return result.ok ? { ok: true, id: result.id } : result
 }
@@ -190,7 +190,7 @@ export async function createFixCheckout(userId: string, email: string): Promise<
             unit_amount: current.amountCents,
             tax_behavior: 'exclusive',
             product_data: {
-              name: 'Fix the issues in your Pulse report',
+              name: 'Fix the issues in your AI search report',
               description: `One-time work on ${owner?.domain ?? 'your website'} by Saxon Enterprises, as agreed.`,
               ...(taxCode ? { tax_code: taxCode } : {}),
             },

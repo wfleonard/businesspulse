@@ -25,7 +25,7 @@ export async function createManagedBusiness(input: BusinessProfileInput): Promis
     // One at a time per website, so a double submit adds one business.
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`managed_business:${values.domain}`}))`)
     const [existing] = await tx.select({ name: business.name }).from(business).where(eq(business.domain, values.domain)).limit(1)
-    if (existing) return invalid('website', `${existing.name} already uses this website. Open it from the Pulse page.`)
+    if (existing) return invalid('website', `${existing.name} already uses this website. Open it from the Clients page.`)
     const [row] = await tx.insert(business).values({ userId: null, ...values }).returning()
     return { ok: true, business: row }
   })

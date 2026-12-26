@@ -85,6 +85,14 @@ describe('silo: queries are scoped to one business', () => {
     expect(pulseReportsQuery('b-1').toSQL().sql).toContain('shared.run_id = "aeo_run"."id"')
   })
 
+  it('leaves out runs an admin canceled before they started', () => {
+    for (const query of [pulseReportsQuery('b-1'), ownedPulseRunQuery('user-1', 'pub-1')]) {
+      const { sql, params } = query.toSQL()
+      expect(sql).toMatch(/"aeo_run"."error" is distinct from \$\d/)
+      expect(params).toContain('Canceled by an admin')
+    }
+  })
+
   it('lists reports only through the business id', () => {
     const { sql, params } = snapshotReportsQuery('b-1').toSQL()
     expect(sql).toMatch(/where "aeo_request"."business_id" = \$1/)

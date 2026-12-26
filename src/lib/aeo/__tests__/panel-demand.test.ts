@@ -22,7 +22,7 @@ describe('panel demand', () => {
   it('links the admin to the backlog entry', () => {
     process.env.BETTER_AUTH_URL = 'https://businesspulse.app'
     const email = adminPanelDemandEmail({ industry: 'wedding bands', count: 3, slug: 'wedding-bands' })
-    expect(email.subject).toBe('[BusinessPulse] Panel worth building: wedding bands')
+    expect(email.subject).toBe('[BusinessPulse] Question library worth building: wedding bands')
     expect(email.text).toContain('3 businesses have run a free snapshot for "wedding bands"')
     expect(email.text).toContain('https://businesspulse.app/dashboard/panels/backlog/wedding-bands')
   })
