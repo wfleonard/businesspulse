@@ -1,6 +1,5 @@
 import type { Metadata } from 'next'
 import { notFound, redirect } from 'next/navigation'
-import { PublicHeader } from '@/components/site/PublicHeader'
 import { AnswersView } from '@/components/visibility/AnswersView'
 import { getBrief } from '@/lib/account/brief'
 import { getBusiness } from '@/lib/account/business'
@@ -31,16 +30,13 @@ export default async function AccountAnswersPage({ searchParams }: Props) {
   if (!run) notFound()
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <PublicHeader signedIn admin={admin} />
-      <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-10 sm:py-14">
-        <AnswersView
-          business={{ id: owned.id, seller: sellerFromBrief(brief) }}
-          run={run}
-          base="/account/visibility"
-          params={query}
-        />
-      </main>
-    </div>
+    <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-10 sm:py-14">
+      <AnswersView
+        business={{ id: owned.id, seller: sellerFromBrief(brief) }}
+        run={run}
+        base="/account/visibility"
+        params={query}
+      />
+    </main>
   )
 }

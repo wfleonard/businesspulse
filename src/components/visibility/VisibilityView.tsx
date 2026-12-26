@@ -48,9 +48,11 @@ function signed(n: number): string {
   return `${n > 0 ? '+' : ''}${n.toFixed(1)}`
 }
 
+const sectionId = (title: string) => title.toLowerCase().replace(/\W+/g, '-')
+
 function Section({ title, intro, children }: { title: string; intro?: string; children: React.ReactNode }) {
   return (
-    <section className="mt-10">
+    <section id={sectionId(title)} className="mt-10 scroll-mt-6">
       <h2 className="text-xl font-semibold text-dark">{title}</h2>
       {intro && <p className="mt-1 text-sm text-text-secondary">{intro}</p>}
       <div className="mt-4">{children}</div>
@@ -553,6 +555,13 @@ export async function VisibilityView({
           items={(Object.keys(RANGES) as Range[]).map((r) => ({ text: RANGES[r], href: href({ range: r }), on: range === r }))}
         />
       </div>
+      <nav aria-label="On this page" className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+        {['Score over time', 'What the answers say', ...(engine ? [] : ['By assistant']), 'By type of question', 'Competitors', 'Sites the answers link to'].map((t) => (
+          <a key={t} href={`#${sectionId(t)}`} className="text-primary hover:underline">
+            {t}
+          </a>
+        ))}
+      </nav>
 
       <Card className="mt-6">
         <p className="text-sm text-text-secondary">

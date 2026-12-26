@@ -59,7 +59,7 @@ export async function confirmBriefAction(_prev: BriefFormState, formData: FormDa
 export async function buyPulseRun(): Promise<void> {
   const { user } = await requireSession()
   const result = await createPulseCheckout({ userId: user.id, email: user.email })
-  if (!result.ok) redirect('/account?' + new URLSearchParams({ error: result.error }).toString())
+  if (!result.ok) redirect('/account/reports?' + new URLSearchParams({ error: result.error }).toString())
   redirect(result.url)
 }
 
