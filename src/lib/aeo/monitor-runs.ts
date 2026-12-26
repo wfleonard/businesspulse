@@ -73,16 +73,16 @@ async function queueForSlot(tx: Tx, schedule: Schedule, slotAt: Date): Promise<Q
     .from(businessPanel)
     .where(and(eq(businessPanel.businessId, owner.id), eq(businessPanel.status, 'approved')))
     .limit(1)
-  if (!panel) return { queued: false, reason: 'no approved question panel' }
+  if (!panel) return { queued: false, reason: 'no approved questions' }
   const queries = baselineQueries(panel.questions)
-  if (queries.length === 0) return { queued: false, reason: 'no monitored questions are marked on the approved panel' }
+  if (queries.length === 0) return { queued: false, reason: 'none of the approved questions are marked to monitor' }
 
   const [active] = await tx
     .select({ id: aeoRun.id })
     .from(aeoRun)
     .where(and(eq(aeoRun.businessId, owner.id), eq(aeoRun.tier, 'monitor'), inArray(aeoRun.status, ['queued', 'running'])))
     .limit(1)
-  if (active) return { queued: false, reason: 'the previous monitor run is still in progress' }
+  if (active) return { queued: false, reason: 'the previous check is still in progress' }
 
   const engines = [...PULSE_ENGINES]
   const estimate = estimateMonitorRunUsd(queries.length, engines.length)
@@ -92,7 +92,7 @@ async function queueForSlot(tx: Tx, schedule: Schedule, slotAt: Date): Promise<Q
     return {
       queued: false,
       capped: true,
-      reason: `monthly ceiling: $${spent.toFixed(2)} spent of $${cap.toFixed(2)}, and this run is about $${estimate.toFixed(2)}`,
+      reason: `monthly ceiling: $${spent.toFixed(2)} spent of $${cap.toFixed(2)}, and this check is about $${estimate.toFixed(2)}`,
     }
   }
 
@@ -114,13 +114,13 @@ async function queueForSlot(tx: Tx, schedule: Schedule, slotAt: Date): Promise<Q
     })
     .onConflictDoNothing({ target: [aeoRun.scheduleId, aeoRun.slotAt] })
     .returning({ id: aeoRun.id, publicId: aeoRun.publicId })
-  if (!run) return { queued: false, reason: 'this slot already has a run' }
+  if (!run) return { queued: false, reason: 'this time already has a check' }
   return { queued: true, runId: run.id, publicId: run.publicId }
 }
 
 function noteFor(outcome: QueueOutcome, skipped: number): string {
   const base = outcome.queued ? `queued ${outcome.publicId}` : `skipped: ${outcome.reason}`
-  return skipped ? `${base} (${skipped} earlier missed slot${skipped === 1 ? '' : 's'} not run)` : base
+  return skipped ? `${base} (${skipped} earlier missed check${skipped === 1 ? '' : 's'} not run)` : base
 }
 
 export type SweepEvent = { scheduleId: string; businessId: string; slotAt: Date; skipped: number; outcome: QueueOutcome }

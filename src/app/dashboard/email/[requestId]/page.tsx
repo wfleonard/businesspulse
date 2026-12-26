@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { Composer } from '@/components/aeo/MailForms'
+import { Breadcrumbs } from '@/components/ui/Breadcrumbs'
 import { Card } from '@/components/ui/Card'
 import { getEmailLead, leadFields, listTemplates, sendsForRequest } from '@/lib/aeo/outreach'
 import { requireAdmin } from '@/lib/session'
@@ -29,13 +30,11 @@ export default async function EmailLeadPage({ params }: Props) {
 
   return (
     <div className="space-y-6">
-      <Link href="/dashboard/email" className="text-sm text-primary hover:underline">
-        ← Email
-      </Link>
+      <Breadcrumbs items={[{ label: 'Outreach', href: '/dashboard/email' }, { label: lead?.businessName ?? 'Email' }]} />
 
       {!lead ? (
         <Card>
-          <h1 className="text-xl font-bold text-dark">This lead can&apos;t be emailed</h1>
+          <h1 className="text-xl font-bold text-dark">This prospect can&apos;t be emailed</h1>
           <p className="mt-2 text-sm text-text-secondary">
             They didn&apos;t tick the contact box, unsubscribed, or their details were erased after four months.
           </p>
@@ -45,10 +44,10 @@ export default async function EmailLeadPage({ params }: Props) {
           <div>
             <h1 className="text-2xl font-bold text-dark">{lead.businessName}</h1>
             <p className="mt-1 text-text-secondary">
-              {lead.email} · {lead.domain} · {lead.city}, {lead.state} · {lead.panelName ?? 'generated panel'} · cited{' '}
+              {lead.email} · {lead.domain} · {lead.city}, {lead.state} · {lead.panelName ?? 'no question library'} · cited{' '}
               {lead.citedCount}/{lead.questionCount} · {lead.reportViews} report views · {lead.bookingClicks} book clicks ·{' '}
               <Link href={`/dashboard/aeo/${lead.runId}`} className="text-primary hover:underline">
-                lead details
+                prospect details
               </Link>
             </p>
           </div>

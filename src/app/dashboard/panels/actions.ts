@@ -49,7 +49,7 @@ export async function applyPanelSuggestions(_previous: PanelFormState, formData:
   const { slug, version, note } = parsed.data
 
   const panel = await getPanel(slug)
-  if (!panel) return { error: 'That panel no longer exists.' }
+  if (!panel) return { error: 'That library no longer exists.' }
 
   const choices = { directory: [] as string[], reference: [] as string[], dismiss: [] as string[] }
   for (const [key, value] of formData.entries()) {
@@ -68,7 +68,7 @@ export async function applyPanelSuggestions(_previous: PanelFormState, formData:
 
   if (changesContent) {
     const problems = validatePanelContent(content)
-    if (problems.length > 0) return { error: 'These changes would leave the panel unusable:', problems }
+    if (problems.length > 0) return { error: 'These changes would leave the library unusable:', problems }
   }
 
   const dismissed = cleanDomains(choices.dismiss)
@@ -81,7 +81,7 @@ export async function applyPanelSuggestions(_previous: PanelFormState, formData:
         slug,
         expectedVersion: version,
         content,
-        note: note.trim() || 'Suggestions from runs',
+        note: note.trim() || 'Suggestions from snapshots',
         userId: user.id,
       })
     } catch (err) {
@@ -117,11 +117,11 @@ export async function renamePanel(_previous: PanelFormState, formData: FormData)
   const parsed = z
     .object({ slug: slugSchema, version: z.coerce.number().int().positive(), name: z.string().trim().min(1).max(100) })
     .safeParse({ slug: formData.get('slug'), version: formData.get('version'), name: formData.get('name') })
-  if (!parsed.success) return { error: 'The panel needs a name.' }
+  if (!parsed.success) return { error: 'The library needs a name.' }
   const { slug, version, name } = parsed.data
 
   const panel = await getPanel(slug)
-  if (!panel) return { error: 'That panel no longer exists.' }
+  if (!panel) return { error: 'That library no longer exists.' }
   if (panel.name === name) return { error: 'That is already its name.' }
 
   let newVersion: number | null
@@ -164,7 +164,7 @@ export async function addPanel(_previous: PanelFormState, formData: FormData): P
   const values = Object.fromEntries(['name', 'buyers', 'guidance'].map((f) => [f, String(formData.get(f) ?? '')]))
   const parsed = z
     .object({
-      name: z.string().trim().min(3, 'Give the panel a name.').max(100, 'Keep the name under 100 characters.'),
+      name: z.string().trim().min(3, 'Give the library a name.').max(100, 'Keep the name under 100 characters.'),
       buyers: z.string().trim().min(3, 'Say who buys from this kind of business.').max(300, 'Keep the buyers under 300 characters.'),
       guidance: z.string().trim().max(2000, 'Keep the direction under 2,000 characters.'),
     })
@@ -187,8 +187,8 @@ export async function draftBacklogPanel(_previous: PanelFormState, formData: For
   if (!parsed.success) return { error: 'Invalid request.' }
 
   const entry = await getBacklogEntry(parsed.data.slug)
-  if (!entry) return { error: 'That backlog entry no longer exists.' }
-  if (entry.live) return { error: 'This panel is already live.' }
+  if (!entry) return { error: 'That industry is no longer on the list.' }
+  if (entry.live) return { error: 'This library is already live.' }
 
   try {
     const draft = await draftPanel({ ...entry, guidance: parsed.data.guidance })
@@ -219,11 +219,11 @@ export async function publishBacklogDraft(_previous: PanelFormState, formData: F
   const parsed = z
     .object({ slug: slugSchema, name: z.string().trim().min(1).max(100) })
     .safeParse({ slug: formData.get('slug'), name: formData.get('name') })
-  if (!parsed.success) return { error: 'The panel needs a name.' }
+  if (!parsed.success) return { error: 'The library needs a name.' }
 
   const entry = await getBacklogEntry(parsed.data.slug)
   if (!entry?.draft) return { error: 'There is no draft to publish.' }
-  if (entry.live) return { error: 'This panel is already live.' }
+  if (entry.live) return { error: 'This library is already live.' }
 
   const keepQ = new Set(strings(formData, 'keepQ').map(Number))
   const keepDir = new Set(strings(formData, 'keepDir'))

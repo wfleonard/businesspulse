@@ -11,7 +11,7 @@ import { requireAdmin } from '@/lib/session'
 import { editBusiness } from '../../actions'
 
 export const dynamic = 'force-dynamic'
-export const metadata = { title: 'Edit business | Pulse | BusinessPulse' }
+export const metadata = { title: 'Edit details | BusinessPulse' }
 
 /** Edit any business as the admin. Customers edit their own at /account/business. */
 export default async function EditBusinessPage({ params }: { params: Promise<{ businessId: string }> }) {
@@ -26,11 +26,11 @@ export default async function EditBusinessPage({ params }: { params: Promise<{ b
       <Link href={back} className="text-sm text-primary hover:underline">
         {row.business.name}
       </Link>
-      <h1 className="mt-2 text-2xl font-bold text-dark">Edit business</h1>
+      <h1 className="mt-2 text-2xl font-bold text-dark">Edit details</h1>
       <p className="mt-1 text-sm text-text-secondary">
-        Changing a website, the industry, or the main service reads the site again (about $1), and the brief then needs
-        confirming again.
-        {row.ownerEmail && ` ${row.ownerEmail} sees these changes in their account, and is emailed when a new brief is ready.`}
+        Changing a website, the industry, or the main service reads the site again (about $1), and the business
+        profile then needs confirming again.
+        {row.ownerEmail && ` ${row.ownerEmail} sees these changes in their account, and is emailed when a new profile is ready.`}
       </p>
       <Card className="mt-6">
         <BusinessForm

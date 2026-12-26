@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { Breadcrumbs } from '@/components/ui/Breadcrumbs'
 import { Card } from '@/components/ui/Card'
 import { listTemplates } from '@/lib/aeo/outreach'
 import { requireAdmin } from '@/lib/session'
@@ -12,9 +13,7 @@ export default async function TemplatesPage() {
 
   return (
     <div className="space-y-6">
-      <Link href="/dashboard/email" className="text-sm text-primary hover:underline">
-        ← Email
-      </Link>
+      <Breadcrumbs items={[{ label: 'Outreach', href: '/dashboard/email' }, { label: 'Email templates' }]} />
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-dark">Email templates</h1>

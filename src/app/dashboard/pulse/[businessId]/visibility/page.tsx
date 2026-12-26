@@ -8,7 +8,7 @@ import { requireAdmin } from '@/lib/session'
 import { updateCompetitorAction } from '../../actions'
 
 export const dynamic = 'force-dynamic'
-export const metadata = { title: 'Visibility | Pulse | BusinessPulse' }
+export const metadata = { title: 'Visibility | BusinessPulse' }
 
 type Props = {
   params: Promise<{ businessId: string }>

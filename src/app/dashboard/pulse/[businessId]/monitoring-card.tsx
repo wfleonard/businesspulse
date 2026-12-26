@@ -38,16 +38,16 @@ export async function MonitoringCard({ businessId, monitored }: { businessId: st
         <div>
           <h2 className="text-lg font-semibold text-dark">Monitoring</h2>
           <p className="mt-1 text-sm text-text-secondary">
-            {s.enabled ? `On · next run ${when(s.nextDueAt, s.timezone)}` : 'Off'} · {monitored} monitored questions × {PULSE_ENGINES.length}{' '}
-            assistants, about ${estimate.toFixed(2)} a run · ${spent.toFixed(2)} of ${s.monthlyCapUsd.toFixed(2)} spent this month
+            {s.enabled ? `On · next check ${when(s.nextDueAt, s.timezone)}` : 'Off'} · {monitored} monitored questions × {PULSE_ENGINES.length}{' '}
+            assistants, about ${estimate.toFixed(2)} a check · ${spent.toFixed(2)} of ${s.monthlyCapUsd.toFixed(2)} spent this month
           </p>
           {s.lastNote && (
             <p className="mt-1 text-xs text-text-secondary">
-              Last slot {when(s.lastSlotAt, s.timezone)}: {s.lastNote}
+              Last scheduled check {when(s.lastSlotAt, s.timezone)}: {s.lastNote}
             </p>
           )}
           {monitored === 0 && (
-            <p className="mt-1 text-sm text-amber-700">Mark the questions to monitor with the Monitor boxes on the panel below.</p>
+            <p className="mt-1 text-sm text-amber-700">Mark the questions to monitor with the Monitor boxes in the question list.</p>
           )}
         </div>
         <div className="flex flex-wrap gap-3">
@@ -56,7 +56,7 @@ export async function MonitoringCard({ businessId, monitored }: { businessId: st
               href={`/dashboard/pulse/${businessId}/visibility`}
               className="rounded-md border border-border bg-white px-4 py-2 text-sm font-medium text-dark hover:bg-gray-50"
             >
-              Visibility dashboard
+              Visibility
             </Link>
           )}
           <form action={runMonitorNowAction}>
@@ -66,7 +66,7 @@ export async function MonitoringCard({ businessId, monitored }: { businessId: st
               disabled={monitored === 0}
               className="rounded-md border border-border bg-white px-4 py-2 text-sm font-medium text-dark hover:bg-gray-50 disabled:opacity-50"
             >
-              Run now
+              Check now
             </button>
           </form>
         </div>
@@ -76,7 +76,7 @@ export async function MonitoringCard({ businessId, monitored }: { businessId: st
         <input type="hidden" name="businessId" value={businessId} />
         <label className="flex items-center gap-2 sm:col-span-4">
           <input type="checkbox" name="enabled" defaultChecked={s.enabled} />
-          <span className="font-medium text-dark">Run on a schedule</span>
+          <span className="font-medium text-dark">Check on a schedule</span>
         </label>
         <label>
           <span className="font-medium text-dark">Plan</span>
@@ -129,10 +129,11 @@ export async function MonitoringCard({ businessId, monitored }: { businessId: st
       </form>
 
       {runs.length > 0 && (
-        <table className="mt-6 w-full text-left text-sm">
+        <div className="mt-6 overflow-x-auto">
+        <table className="w-full min-w-2xl text-left text-sm">
           <thead className="text-xs text-text-secondary">
             <tr>
-              <th className="py-1 font-medium">Slot</th>
+              <th className="py-1 font-medium">Date</th>
               <th className="py-1 font-medium">Status</th>
               <th className="py-1 font-medium" title="Questions where at least one assistant linked to the business's site">
                 Cited
@@ -201,7 +202,7 @@ export async function MonitoringCard({ businessId, monitored }: { businessId: st
                       <input type="hidden" name="runId" value={r.id} />
                       <input type="hidden" name="businessId" value={businessId} />
                       <ConfirmSubmit
-                        message="Check the site and write a fix report from this run's saved answers? No questions are asked again. About $0.50 in AI spend. The client sees nothing until you share it."
+                        message="Check the site and write a fix report from this check's saved answers? No questions are asked again. About $0.50 in AI spend. The client sees nothing until you share it."
                         className="p-0 text-primary hover:underline"
                       >
                         Write fix report
@@ -213,7 +214,7 @@ export async function MonitoringCard({ businessId, monitored }: { businessId: st
                       <input type="hidden" name="runId" value={r.id} />
                       <input type="hidden" name="businessId" value={businessId} />
                       <ConfirmSubmit
-                        message="Score this run again from its saved answers, using the business's current names? No questions are asked again. It costs a few cents in AI spend."
+                        message="Score this check again from its saved answers, using the business's current names? No questions are asked again. It costs a few cents in AI spend."
                         className="p-0 text-primary hover:underline"
                       >
                         Rescore
@@ -224,7 +225,7 @@ export async function MonitoringCard({ businessId, monitored }: { businessId: st
                     <form action={cancelRun}>
                       <input type="hidden" name="runId" value={r.id} />
                       <input type="hidden" name="businessId" value={businessId} />
-                      <ConfirmSubmit message="Cancel this run? It hasn’t started, so it costs nothing more." className="p-0 text-danger hover:underline">
+                      <ConfirmSubmit message="Cancel this check? It hasn’t started, so it costs nothing more." className="p-0 text-danger hover:underline">
                         Cancel
                       </ConfirmSubmit>
                     </form>
@@ -234,6 +235,7 @@ export async function MonitoringCard({ businessId, monitored }: { businessId: st
             ))}
           </tbody>
         </table>
+        </div>
       )}
     </Card>
   )

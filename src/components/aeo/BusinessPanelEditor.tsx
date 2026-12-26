@@ -74,18 +74,18 @@ export function BusinessPanelEditor(props: Props) {
       <input type="hidden" name="panelId" value={props.panelId} />
       <input type="hidden" name="payload" value={payload} />
 
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+      <div className="sticky top-0 z-10 -mx-6 flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-border bg-white px-6 py-3 text-sm">
         <span className="font-medium text-dark">
-          {kept.length} questions · estimated run cost ${estimate}
+          {kept.length} questions · about ${estimate} a report
         </span>
         {props.monitorTarget !== undefined && (
           <span className={cn('font-medium', monitored === props.monitorTarget ? 'text-success' : 'text-amber-700')}>
-            {monitored} monitored (aim for {props.monitorTarget}) · about ${(monitored * (props.monitorCostPerQuestion ?? 0)).toFixed(2)} a monitor run
+            {monitored} monitored (aim for {props.monitorTarget}) · about ${(monitored * (props.monitorCostPerQuestion ?? 0)).toFixed(2)} a check
           </span>
         )}
-        <label className="flex items-center gap-2 text-text-secondary">
+        <label className="flex max-w-full items-center gap-2 text-text-secondary">
           Show
-          <select value={filter} onChange={(e) => setFilter(e.target.value)} className="rounded-md border border-border px-2 py-1">
+          <select value={filter} onChange={(e) => setFilter(e.target.value)} className="min-w-0 max-w-64 flex-1 rounded-md border border-border px-2 py-1">
             <option value="">All</option>
             {props.monitorTarget !== undefined && <option value="__monitored">Monitored ({monitored})</option>}
             <optgroup label="Type">
@@ -129,7 +129,7 @@ export function BusinessPanelEditor(props: Props) {
       <ol className="space-y-3">
         {shown.map((q) => (
           <li key={q.key} className={cn('rounded-md border border-border p-3', q.drop && 'bg-gray-50 opacity-60')}>
-            <div className="flex flex-wrap items-start gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <select
                 aria-label="Question type"
                 value={q.c}
@@ -146,7 +146,7 @@ export function BusinessPanelEditor(props: Props) {
                 aria-label="Question"
                 value={q.q}
                 onChange={(e) => update(q.key, { q: e.target.value, origin: 'admin' })}
-                className={cn(inputClass, 'min-w-0 flex-1', q.drop && 'line-through')}
+                className={cn(inputClass, 'order-first md:order-none md:w-auto md:min-w-0 md:flex-1', q.drop && 'line-through')}
               />
               {props.monitorTarget !== undefined && (
                 <label className="flex items-center gap-1 text-xs text-text-secondary" title="Re-asked by scheduled monitoring">
@@ -161,7 +161,7 @@ export function BusinessPanelEditor(props: Props) {
             </div>
             <p className="mt-1 text-xs text-text-secondary">
               <span className="font-medium">{q.offering}</span>
-              {q.why && ` · ${q.why}`} · {q.origin === 'library' ? 'from the industry panel' : q.origin === 'new' ? 'written for this business' : 'edited by you'}
+              {q.why && ` · ${q.why}`} · {q.origin === 'library' ? 'from the question library' : q.origin === 'new' ? 'written for this business' : 'edited by you'}
             </p>
           </li>
         ))}
@@ -213,7 +213,7 @@ export function BusinessPanelEditor(props: Props) {
           name="intent"
           value="approve"
           onClick={(e) => {
-            if (!window.confirm(`Approve ${kept.length} questions? Pulse runs for this business will ask this panel.`)) e.preventDefault()
+            if (!window.confirm(`Approve ${kept.length} questions? Reports and checks for this business will use them.`)) e.preventDefault()
           }}
           className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary/90"
         >

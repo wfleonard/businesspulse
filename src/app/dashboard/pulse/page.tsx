@@ -14,7 +14,7 @@ import { pulseLaunchEmail } from '@/lib/access/emails'
 import { waitlistRecipients } from '@/lib/aeo/monitor'
 
 export const dynamic = 'force-dynamic'
-export const metadata = { title: 'Pulse | BusinessPulse' }
+export const metadata = { title: 'Clients | BusinessPulse' }
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> }
 
@@ -41,14 +41,14 @@ const BRIEF_LABEL: Record<string, string> = {
 }
 
 function panelLabel(b: PulseBusiness): string {
-  if (b.approvedVersion) return 'Panel v' + b.approvedVersion + ', ' + b.approvedQuestions + ' questions'
-  return b.draftWaiting ? 'Panel draft waiting' : 'No approved panel'
+  if (b.approvedVersion) return b.approvedQuestions + ' questions approved'
+  return b.draftWaiting ? 'Questions waiting for approval' : 'No approved questions'
 }
 
 function startMessage(b: PulseBusiness): string {
   const questions = b.approvedQuestions ?? 0
   return (
-    'Start a free Pulse run for ' + b.name + '? It asks the ' + questions +
+    'Start a free AI search report for ' + b.name + '? It asks the ' + questions +
     ' approved questions on all four assistants, about $' + estimateRunCostUsd(questions).toFixed(0) + ' in AI spend.'
   )
 }
@@ -97,18 +97,18 @@ export default async function PulsePage({ searchParams }: Props) {
       {active && <AutoRefresh seconds={20} />}
       <div>
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <h1 className="text-2xl font-bold text-dark">Pulse</h1>
+          <h1 className="text-2xl font-bold text-dark">Clients</h1>
           <Link
             href="/dashboard/pulse/new"
             className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary/90"
           >
-            Add business
+            Add a client
           </Link>
         </div>
         <p className="mt-1 text-text-secondary">
-          Client businesses and their full reports: each business&apos;s own approved question panel (up to{' '}
-          {config.pulseMaxQuestions} questions) on ChatGPT, Claude, Perplexity, and Gemini. Pulse spend today: $
-          {spent.toFixed(2)} of the ${config.pulseDailyCapUsd.toFixed(0)} daily cap.
+          Businesses you report on, each with its own approved questions (up to {config.pulseMaxQuestions}) asked on
+          ChatGPT, Claude, Perplexity, and Gemini. AI spend today: ${spent.toFixed(2)} of the $
+          {config.pulseDailyCapUsd.toFixed(0)} daily cap.
         </p>
         {notice && <p className="mt-4 rounded-md bg-success/10 px-3 py-2 text-sm text-success">{notice}</p>}
         {error && <p className="mt-4 rounded-md bg-danger/10 px-3 py-2 text-sm text-danger">{error}</p>}
@@ -128,8 +128,8 @@ export default async function PulsePage({ searchParams }: Props) {
                   <th className="px-4 py-2 font-medium">Business</th>
                   <th className="px-4 py-2 font-medium">Account</th>
                   <th className="px-4 py-2 font-medium">Industry</th>
-                  <th className="px-4 py-2 font-medium">Brief</th>
-                  <th className="px-4 py-2 font-medium">Runs</th>
+                  <th className="px-4 py-2 font-medium">Business profile</th>
+                  <th className="px-4 py-2 font-medium">Reports</th>
                   <th className="px-4 py-2" />
                 </tr>
               </thead>
@@ -155,7 +155,7 @@ export default async function PulsePage({ searchParams }: Props) {
                     <td className="px-4 py-3 text-text-secondary">{b.runs}</td>
                     <td className="px-4 py-3 text-right">
                       {b.activeRun ? (
-                        <span className="text-xs text-text-secondary">Run in progress</span>
+                        <span className="text-xs text-text-secondary">Report running</span>
                       ) : b.approvedVersion ? (
                         <form action={startFreePulseRun}>
                           <input type="hidden" name="businessId" value={b.id} />
@@ -163,12 +163,12 @@ export default async function PulsePage({ searchParams }: Props) {
                             message={startMessage(b)}
                             className="bg-primary text-white hover:bg-primary/90"
                           >
-                            Start Pulse run
+                            Start a report
                           </ConfirmSubmit>
                         </form>
                       ) : (
                         <Link href={'/dashboard/pulse/' + b.id} className="text-xs text-primary hover:underline">
-                          {b.draftWaiting ? 'Panel to review' : 'Needs an approved panel'}
+                          {b.draftWaiting ? 'Review the questions' : 'Needs approved questions'}
                         </Link>
                       )}
                     </td>
@@ -181,10 +181,10 @@ export default async function PulsePage({ searchParams }: Props) {
       </section>
 
       <section>
-        <h2 className="text-lg font-semibold text-dark">Runs</h2>
+        <h2 className="text-lg font-semibold text-dark">Reports</h2>
         <Card className="mt-3 overflow-x-auto p-0">
           {runs.length === 0 ? (
-            <p className="p-4 text-sm text-text-secondary">No Pulse runs yet.</p>
+            <p className="p-4 text-sm text-text-secondary">No AI search reports yet.</p>
           ) : (
             <table className="w-full text-left text-sm">
               <thead className="border-b border-border bg-gray-50 text-xs text-text-secondary">
@@ -236,17 +236,15 @@ export default async function PulsePage({ searchParams }: Props) {
                       {run.status === 'done' && (
                         <Link
                           href={`/dashboard/pulse/report/${run.publicId}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
                           className="text-sm font-medium text-primary hover:underline"
                         >
-                          Report
+                          Open
                         </Link>
                       )}
                       {run.status === 'queued' && (
                         <form action={cancelRun}>
                           <input type="hidden" name="runId" value={run.id} />
-                          <ConfirmSubmit message="Cancel this run? It hasn’t started, so it costs nothing more." className="p-0 text-danger hover:underline">
+                          <ConfirmSubmit message="Cancel this report? It hasn’t started, so it costs nothing more." className="p-0 text-danger hover:underline">
                             Cancel
                           </ConfirmSubmit>
                         </form>
@@ -259,12 +257,12 @@ export default async function PulsePage({ searchParams }: Props) {
           )}
         </Card>
         <p className="mt-2 text-xs text-text-secondary">
-          Spend over $40 on one run shows in red. Report opens the client&apos;s view of the report.
+          Spend over $40 on one report shows in red. Open shows the report as the client sees it.
         </p>
       </section>
 
       <section>
-        <h2 className="text-lg font-semibold text-dark">Monitor waitlist</h2>
+        <h2 className="text-lg font-semibold text-dark">Waitlist</h2>
         <Card className="mt-3">
           <p className="text-sm text-text-secondary">
             {waitlist.pending.length} waiting for the one email saying Pulse is open · {waitlist.notified} already emailed
@@ -385,11 +383,9 @@ export default async function PulsePage({ searchParams }: Props) {
                       {runPublicId && (
                         <Link
                           href={'/dashboard/pulse/report/' + runPublicId}
-                          target="_blank"
-                          rel="noopener noreferrer"
                           className="text-sm font-medium text-primary hover:underline"
                         >
-                          Report
+                          Open
                         </Link>
                       )}
                     </td>

@@ -46,7 +46,7 @@ function QuestionRows({ stats }: { stats: QuestionStat[] }) {
         <tr>
           <th className="w-16 py-1 pr-2 font-normal">Remove</th>
           <th className="py-1 pr-2 font-normal">Question</th>
-          <th className="py-1 pr-2 text-right font-normal" title="Runs that asked it">Asked</th>
+          <th className="py-1 pr-2 text-right font-normal" title="Snapshots that asked it">Asked</th>
           <th className="py-1 pr-2 text-right font-normal" title="Answers that cited the business being checked">Own cited</th>
           <th className="py-1 text-right font-normal" title="Answers that cited no business at all">No business</th>
         </tr>
@@ -96,7 +96,7 @@ export function SuggestionsForm({
       <section>
         <h3 className="font-semibold text-dark">Domains cited for more than one business</h3>
         <p className="mt-1 text-sm text-text-secondary">
-          Not on this panel&apos;s lists, so reports treat them as rivals. A real competitor can stay; set it aside to stop
+          Not on this library&apos;s lists, so reports treat them as rivals. A real competitor can stay; set it aside to stop
           seeing it here. Directories mark a business as &quot;renting&quot; its visibility; reference sites are never rivals.
         </p>
         {domains.length === 0 ? (
@@ -163,7 +163,7 @@ export function SuggestionsForm({
           <label htmlFor="note" className="mb-1 block text-sm font-medium text-dark">
             Note for the version history <span className="font-normal text-text-secondary">(optional)</span>
           </label>
-          <input id="note" name="note" maxLength={500} className={inputClass} placeholder="Suggestions from runs" />
+          <input id="note" name="note" maxLength={500} className={inputClass} placeholder="Suggestions from snapshots" />
         </div>
         <FormStatus state={state} />
         <button type="submit" disabled={pending} className={buttonClass}>
@@ -230,7 +230,7 @@ export function AddPanelForm() {
       </div>
       <FormStatus state={state} />
       <button type="submit" disabled={pending} className={buttonClass}>
-        {pending ? 'Adding…' : 'Add panel'}
+        {pending ? 'Adding…' : 'Add library'}
       </button>
     </form>
   )
@@ -335,7 +335,7 @@ export function PublishForm({
       <div className="space-y-3 border-t border-border pt-4">
         <FormStatus state={state} />
         <button type="submit" disabled={pending} className={buttonClass}>
-          {pending ? 'Publishing…' : 'Publish as a live panel'}
+          {pending ? 'Publishing…' : 'Publish the library'}
         </button>
         <p className="text-xs text-text-secondary">
           Publishing adds it to the snapshot form&apos;s industry list right away, as version 1.

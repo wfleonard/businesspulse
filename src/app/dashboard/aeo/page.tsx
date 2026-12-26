@@ -17,7 +17,7 @@ import { requireAdmin } from '@/lib/session'
 import { deleteLead, deleteScanLead } from './actions'
 
 export const dynamic = 'force-dynamic'
-export const metadata = { title: 'Leads | BusinessPulse' }
+export const metadata = { title: 'Prospects | BusinessPulse' }
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> }
 
@@ -41,7 +41,7 @@ function usd(value: string | number | null): string {
 }
 
 function Score({ lead }: { lead: LeadRow }) {
-  if (!lead.runId) return <span className="text-text-secondary">{lead.verifiedAt ? 'no run' : '-'}</span>
+  if (!lead.runId) return <span className="text-text-secondary">{lead.verifiedAt ? 'not run' : '-'}</span>
   if (lead.runStatus === 'done') {
     return (
       <span className="font-medium text-dark">
@@ -58,11 +58,11 @@ function Score({ lead }: { lead: LeadRow }) {
 function ScanRequests({ rows, returnTo }: { rows: ScanRequestRow[]; returnTo: string }) {
   return (
     <section>
-      <h2 className="text-lg font-semibold text-dark">Scan requests</h2>
+      <h2 className="text-lg font-semibold text-dark">Waiting for a snapshot</h2>
       <p className="mt-1 text-sm text-text-secondary">
-        From the /scan landing page. Start a snapshot for each one; the form is pre-filled.
+        Requests from the /scan page. Run a snapshot for each one; the form is pre-filled.
       </p>
-      <div className="mt-3 overflow-x-auto rounded-lg border border-border bg-white">
+      <div className="mt-3 relative overflow-x-auto rounded-lg border border-border bg-white">
         <table className="w-full text-left text-sm">
           <thead className="border-b border-border bg-bg text-xs text-text-secondary">
             <tr>
@@ -95,8 +95,8 @@ function ScanRequests({ rows, returnTo }: { rows: ScanRequestRow[]; returnTo: st
                       <input type="hidden" name="scanRequestId" value={row.id} />
                       <input type="hidden" name="returnTo" value={returnTo} />
                       <ConfirmSubmit
-                        message={`Permanently delete the scan request from ${row.businessName}? This can't be undone.`}
-                        label={`Delete scan request from ${row.businessName}`}
+                        message={`Permanently delete the request from ${row.businessName}? This can't be undone.`}
+                        label={`Delete the request from ${row.businessName}`}
                         className="px-2 text-text-secondary hover:bg-danger/5 hover:text-danger"
                       >
                         <Trash2 className="h-4 w-4" aria-hidden="true" />
@@ -129,7 +129,7 @@ function Funnel({ funnel }: { funnel: FunnelStats }) {
   return (
     <Card className="p-4">
       <p className="text-xs text-text-secondary">
-        Funnel for public-form requests from the last {funnel.days} days (outbound snapshots not included)
+        Funnel for public-form requests from the last {funnel.days} days (snapshots you ran yourself not included)
       </p>
       <ol className="mt-3 grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-7">
         {steps.map((step, index) => {
@@ -171,8 +171,8 @@ export default async function LeadsPage({ searchParams }: Props) {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-dark">Leads</h1>
-          <p className="mt-1 text-text-secondary">AI visibility snapshot requests, newest first.</p>
+          <h1 className="text-2xl font-bold text-dark">Prospects</h1>
+          <p className="mt-1 text-text-secondary">Businesses that asked for a free snapshot, and ones you measured yourself. Newest first.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Link
@@ -197,7 +197,7 @@ export default async function LeadsPage({ searchParams }: Props) {
             {usd(stats.spentTodayUsd)}{' '}
             <span className="text-sm font-normal text-text-secondary">of ${stats.dailyCapUsd.toFixed(2)} cap</span>
           </p>
-          {overCap && <p className="mt-1 text-xs text-danger">New runs wait until tomorrow; admin re-runs still go.</p>}
+          {overCap && <p className="mt-1 text-xs text-danger">New snapshots wait until tomorrow; ones you run again still go.</p>}
         </Card>
         <Card className="p-4">
           <p className="text-xs text-text-secondary">Queue</p>
@@ -231,7 +231,7 @@ export default async function LeadsPage({ searchParams }: Props) {
                 {p.name}
               </option>
             ))}
-            <option value="generated">Generated</option>
+            <option value="generated">No library</option>
           </select>
         </label>
         <label className="flex flex-col gap-1">
@@ -243,7 +243,7 @@ export default async function LeadsPage({ searchParams }: Props) {
           </select>
         </label>
         <label className="flex flex-col gap-1">
-          <span className="text-xs text-text-secondary">Lead status</span>
+          <span className="text-xs text-text-secondary">Status</span>
           <select name="status" defaultValue={filters.leadStatus ?? ''} className={inputClass}>
             <option value="">All</option>
             {LEAD_STATUSES.map((s) => (
@@ -285,13 +285,13 @@ export default async function LeadsPage({ searchParams }: Props) {
 
       {leads.length === 0 ? (
         <Card>
-          <h2 className="text-sm font-semibold text-dark">{query ? 'No requests match these filters' : 'No leads yet'}</h2>
+          <h2 className="text-sm font-semibold text-dark">{query ? 'No requests match these filters' : 'No prospects yet'}</h2>
           <p className="mt-2 text-sm text-text-secondary">
             {query ? 'Try clearing a filter.' : 'Snapshot requests from the public form will appear here.'}
           </p>
         </Card>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-border bg-white">
+        <div className="relative overflow-x-auto rounded-lg border border-border bg-white">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-border bg-bg text-xs text-text-secondary">
               <tr>
@@ -301,7 +301,7 @@ export default async function LeadsPage({ searchParams }: Props) {
                 <th className="px-3 py-2 font-medium">Email</th>
                 <th className="px-3 py-2 font-medium">Verified</th>
                 <th className="px-3 py-2 font-medium">Cited</th>
-                <th className="px-3 py-2 font-medium">Lead</th>
+                <th className="px-3 py-2 font-medium">Status</th>
                 <th className="px-3 py-2 text-right font-medium">Cost</th>
                 <th className="px-3 py-2">
                   <span className="sr-only">Delete</span>
@@ -325,7 +325,7 @@ export default async function LeadsPage({ searchParams }: Props) {
                     </div>
                     {lead.source === 'outbound' && <div className="text-xs font-medium text-primary">Outbound</div>}
                   </td>
-                  <td className="px-3 py-2 text-text-secondary">{lead.panelName ?? lead.panelSlug ?? 'Generated'}</td>
+                  <td className="px-3 py-2 text-text-secondary">{lead.panelName ?? lead.panelSlug ?? 'No library'}</td>
                   <td className="px-3 py-2">
                     <div className="text-dark">{lead.email || (lead.anonymizedAt ? 'Details removed' : '-')}</div>
                     {lead.unsubscribedAt ? (
@@ -354,7 +354,7 @@ export default async function LeadsPage({ searchParams }: Props) {
                       <input type="hidden" name="requestId" value={lead.requestId} />
                       <input type="hidden" name="returnTo" value={`/dashboard/aeo${query}`} />
                       <ConfirmSubmit
-                        message={`Permanently delete the request for ${lead.businessName || lead.domain}? Its run and results go too, unless another request shares them. This can't be undone.`}
+                        message={`Permanently delete the request for ${lead.businessName || lead.domain}? Its snapshot and results go too, unless another request shares them. This can't be undone.`}
                         label={`Delete ${lead.businessName || lead.domain}`}
                         className="px-2 text-text-secondary hover:bg-danger/5 hover:text-danger"
                       >
@@ -371,9 +371,9 @@ export default async function LeadsPage({ searchParams }: Props) {
 
       {generated.length > 0 && (
         <Card>
-          <h2 className="text-sm font-semibold text-dark">Generated panels by stated service</h2>
+          <h2 className="text-sm font-semibold text-dark">No question library yet, by stated service</h2>
           <p className="mt-1 text-sm text-text-secondary">
-            Verified requests with no canned panel. A service with about 10 is worth a canned panel.
+            Verified requests whose questions Claude wrote on the spot. A service with about 10 is worth its own question library.
           </p>
           <ul className="mt-3 space-y-1 text-sm">
             {generated.map((g) => (

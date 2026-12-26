@@ -7,7 +7,7 @@ import { loadMonitorRun } from '@/lib/aeo/visibility-data'
 import { requireAdmin } from '@/lib/session'
 
 export const dynamic = 'force-dynamic'
-export const metadata = { title: 'Answers | Visibility | BusinessPulse' }
+export const metadata = { title: 'Answers | BusinessPulse' }
 
 type Props = {
   params: Promise<{ businessId: string }>

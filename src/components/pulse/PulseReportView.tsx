@@ -71,8 +71,8 @@ export function PulseReportView({
   return (
     <div>
       <OpenOnHash />
-      <p className="text-sm font-medium text-primary">{run.tier === 'monitor' ? 'Visibility and fix report' : 'Pulse report'}</p>
-      <h1 className="mt-1 text-3xl font-bold tracking-tight text-dark sm:text-4xl">AI search report for {business.name}</h1>
+      <p className="text-sm font-medium text-primary">{run.tier === 'monitor' ? 'Fix report' : 'AI search report'}</p>
+      <h1 className="mt-1 text-3xl font-bold tracking-tight text-dark sm:text-4xl">{business.name}</h1>
       <p className="mt-2 text-sm text-text-secondary">
         {[business.domain, ...business.otherDomains].join(', ')} · {run.finishedAt ? dateFormat.format(run.finishedAt) : ''}
       </p>

@@ -1,9 +1,9 @@
-import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { AutoRefresh } from '@/components/aeo/AutoRefresh'
 import { PrintButton } from '@/components/pulse/PrintButton'
 import { ConfirmSubmit } from '@/components/aeo/ConfirmSubmit'
 import { Card } from '@/components/ui/Card'
+import { Breadcrumbs } from '@/components/ui/Breadcrumbs'
 import { PulseReportView } from '@/components/pulse/PulseReportView'
 import { db } from '@/lib/db'
 import { aeoRun, business } from '@/lib/db/schema'
@@ -13,7 +13,7 @@ import { and, eq, inArray } from 'drizzle-orm'
 import { requestFixForClient, rewriteFixes, shareReportAction } from '../../actions'
 
 export const dynamic = 'force-dynamic'
-export const metadata = { title: 'Pulse report | BusinessPulse' }
+export const metadata = { title: 'Report | BusinessPulse' }
 
 type Props = { params: Promise<{ publicId: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }
 
@@ -23,29 +23,32 @@ export default async function AdminPulseReportPage({ params, searchParams }: Pro
   const { publicId } = await params
   const { notice, error } = await searchParams
   const [run] = await db
-    .select({ id: aeoRun.id, status: aeoRun.status, error: aeoRun.error, ownerId: business.userId, tier: aeoRun.tier, businessId: business.id })
+    .select({ id: aeoRun.id, status: aeoRun.status, error: aeoRun.error, ownerId: business.userId, tier: aeoRun.tier, businessId: business.id, businessName: business.name })
     .from(aeoRun)
     .leftJoin(business, eq(business.id, aeoRun.businessId))
     .where(and(eq(aeoRun.publicId, publicId), inArray(aeoRun.tier, ['pulse', 'monitor'])))
     .limit(1)
   if (!run) notFound()
   const report = await loadPulseReport(run.id)
+  const crumbs = [
+    { label: 'Clients', href: '/dashboard/pulse' },
+    ...(run.businessId && run.businessName ? [{ label: run.businessName, href: `/dashboard/pulse/${run.businessId}` }] : []),
+    { label: run.tier === 'monitor' ? 'Fix report' : 'AI search report' },
+  ]
   if (!report) {
     // Not finished yet (or failed): say so instead of a 404.
     return (
       <div className="mx-auto max-w-3xl">
         {(run.status === 'queued' || run.status === 'running') && <AutoRefresh seconds={20} />}
-        <Link href="/dashboard/pulse" className="text-sm font-medium text-primary hover:underline">
-          Back to Pulse
-        </Link>
+        <Breadcrumbs items={crumbs} />
         <Card className="mt-6">
           <h1 className="text-xl font-bold text-dark">
-            {run.status === 'failed' ? 'This run failed' : 'This report is still running'}
+            {run.status === 'failed' ? 'This report failed' : 'This report is still running'}
           </h1>
           <p className="mt-2 text-sm text-text-secondary">
             {run.status === 'failed'
               ? (run.error ?? 'No error was recorded.') + ' The client was not sent a report.'
-              : 'Pulse runs usually take 30 to 60 minutes. This page updates on its own, and the report and fix list appear here when it finishes.'}
+              : 'It usually takes 30 to 60 minutes. This page updates on its own, and the report and fix list appear here when it finishes.'}
           </p>
         </Card>
       </div>
@@ -59,12 +62,10 @@ export default async function AdminPulseReportPage({ params, searchParams }: Pro
   return (
     <div className="mx-auto max-w-3xl">
       {writing && <AutoRefresh seconds={15} />}
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-white px-3 py-2 text-xs text-text-secondary print:hidden">
+      <Breadcrumbs items={crumbs} />
+      <div className="mt-4 mb-6 flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-white px-3 py-2 text-xs text-text-secondary print:hidden">
         <span>
-          <Link href={run.businessId ? `/dashboard/pulse/${run.businessId}` : '/dashboard/pulse'} className="font-medium text-primary hover:underline">
-            Back to {run.businessId ? report.business.name : 'Pulse'}
-          </Link>{' '}
-          · {visible ? `The client sees this page at /account/reports/${publicId}` : 'Not shared: only admins can see this'} · fix list:{' '}
+          {visible ? `The client sees this page at /account/reports/${publicId}` : 'Not shared: only admins can see this'} · fix list:{' '}
           {report.reportStatus ?? 'not written'}
           {report.reportStatus === 'failed' && report.reportError && ` (${report.reportError})`}
         </span>

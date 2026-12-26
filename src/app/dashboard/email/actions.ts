@@ -78,7 +78,7 @@ export async function saveTemplateAction(_previous: MailFormState, formData: For
 
   const unknown = unknownFields(`${parsed.data.subject}\n${parsed.data.body}`)
   if (unknown.length) {
-    return { error: `No lead can fill ${unknown.map((f) => `@${f}`).join(', ')}. Check the spelling against the field list.` }
+    return { error: `No prospect can fill ${unknown.map((f) => `@${f}`).join(', ')}. Check the spelling against the field list.` }
   }
 
   const id = await saveTemplate({ ...parsed.data, id: parsed.data.id || undefined })

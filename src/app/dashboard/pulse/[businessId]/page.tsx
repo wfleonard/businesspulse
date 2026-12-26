@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import { AutoRefresh } from '@/components/aeo/AutoRefresh'
 import { ConfirmSubmit } from '@/components/aeo/ConfirmSubmit'
 import { SnapshotQuestions } from '@/components/aeo/SnapshotQuestions'
+import { Breadcrumbs } from '@/components/ui/Breadcrumbs'
 import { Card } from '@/components/ui/Card'
 import { BusinessPanelEditor } from '@/components/aeo/BusinessPanelEditor'
 import { SCOPE_LABEL, type ServiceScope } from '@/lib/aeo/brief'
@@ -21,7 +22,7 @@ import { redraftPanel, rereadSite, saveBusinessPanel } from '../actions'
 import { MonitoringCard } from './monitoring-card'
 
 export const dynamic = 'force-dynamic'
-export const metadata = { title: 'Business | Pulse | BusinessPulse' }
+export const metadata = { title: 'Client | BusinessPulse' }
 
 type Props = {
   params: Promise<{ businessId: string }>
@@ -37,8 +38,8 @@ function scopeLabel(scope: string): string {
 type PanelRow = Awaited<ReturnType<typeof listBusinessPanels>>[number]
 
 function panelSummary(drafting: boolean, editable: PanelRow | null, briefStatus: string | undefined): string {
-  if (drafting) return 'Drafting a new version from the confirmed brief. This page updates on its own.'
-  if (!editable) return briefStatus === 'confirmed' ? 'No panel yet.' : 'Drafted once the brief below is confirmed.'
+  if (drafting) return 'Drafting a new version from the confirmed business profile. This page updates on its own.'
+  if (!editable) return briefStatus === 'confirmed' ? 'No questions yet.' : 'Drafted once the business profile is confirmed.'
   const parts = [
     'Version ' + editable.version + ', ' + (editable.status === 'draft' ? 'waiting for your review' : 'approved'),
   ]
@@ -108,9 +109,7 @@ export default async function PulseBusinessPage({ params, searchParams }: Props)
     <div className="space-y-8">
       {(reading || drafting) && <AutoRefresh seconds={15} />}
       <div>
-        <Link href="/dashboard/pulse" className="text-sm text-primary hover:underline">
-          Pulse
-        </Link>
+        <Breadcrumbs items={[{ label: 'Clients', href: '/dashboard/pulse' }, { label: biz.name }]} />
         <h1 className="mt-2 text-2xl font-bold text-dark">{biz.name}</h1>
         <p className="mt-1 text-sm text-text-secondary">
           {biz.domain}
@@ -134,7 +133,7 @@ export default async function PulseBusinessPage({ params, searchParams }: Props)
       <Card>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h2 className="text-lg font-semibold text-dark">Question panel</h2>
+            <h2 className="text-lg font-semibold text-dark">Questions</h2>
             <p className="mt-1 text-sm text-text-secondary">{panelSummary(drafting, editable, briefRow?.status)}</p>
             {panels.length > 0 && (
               <p className="mt-1 text-xs text-text-secondary">
@@ -146,10 +145,10 @@ export default async function PulseBusinessPage({ params, searchParams }: Props)
             <form action={redraftPanel}>
               <input type="hidden" name="businessId" value={biz.id} />
               <ConfirmSubmit
-                message="Draft a new panel from the confirmed brief? Your edits to an unapproved draft are replaced. About $0.50 in AI spend."
+                message="Draft new questions from the confirmed business profile? Your edits to an unapproved draft are replaced. About $0.50 in AI spend."
                 className="border border-border bg-white text-dark hover:bg-gray-50"
               >
-                {editable ? 'Draft again' : 'Draft panel'}
+                {editable ? 'Draft again' : 'Draft questions'}
               </ConfirmSubmit>
             </form>
           )}
@@ -180,8 +179,8 @@ export default async function PulseBusinessPage({ params, searchParams }: Props)
         <h2 className="text-lg font-semibold text-dark">Free snapshot questions</h2>
         <p className="mt-1 text-sm text-text-secondary">
           {snapshot && industryPanel
-            ? `The ${snapshot.length} questions a free snapshot asks this business, from the ${industryPanel.name} panel and the details above.`
-            : `No industry panel fits this business, so Claude writes its ${workerConfig().snapshotQuestions} questions when a snapshot runs.`}
+            ? `The ${snapshot.length} questions a free snapshot asks this business, from the ${industryPanel.name} library and the details above.`
+            : `No question library fits this business, so Claude writes its ${workerConfig().snapshotQuestions} questions when a snapshot runs.`}
         </p>
         {lastSnapshot && (
           <p className="mt-1 text-sm text-text-secondary">
@@ -201,11 +200,11 @@ export default async function PulseBusinessPage({ params, searchParams }: Props)
       <Card>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h2 className="text-lg font-semibold text-dark">Brief</h2>
+            <h2 className="text-lg font-semibold text-dark">Business profile</h2>
             <p className="mt-1 text-sm text-text-secondary">
               {briefRow
                 ? `${briefRow.status}${briefRow.readAt ? ` · read ${briefRow.readAt.toLocaleString('en-US', { timeZone: 'America/New_York' })}` : ''} · ${briefRow.pages.length} pages (${briefRow.crawlSource ?? 'not read yet'}) · $${Number(briefRow.costUsd).toFixed(2)}${brief ? ` · ${brief.model}` : ''}`
-                : 'No brief yet.'}
+                : 'No profile yet.'}
             </p>
             {briefRow?.error && <p className="mt-1 text-sm text-danger">{briefRow.error}</p>}
           </div>
@@ -219,13 +218,13 @@ export default async function PulseBusinessPage({ params, searchParams }: Props)
                     : 'rounded-md border border-border bg-white px-4 py-2 text-sm font-medium text-dark hover:bg-gray-50'
                 }
               >
-                {briefRow.status === 'ready' ? 'Confirm brief' : 'Edit brief'}
+                {briefRow.status === 'ready' ? 'Confirm profile' : 'Edit profile'}
               </Link>
             )}
             <form action={rereadSite}>
               <input type="hidden" name="businessId" value={biz.id} />
               <ConfirmSubmit
-                message={`Read ${biz.domain} again and write a new brief? It has to be confirmed again. About $1 in AI spend.`}
+                message={`Read ${biz.domain} again and write a new business profile? It has to be confirmed again. About $1 in AI spend.`}
                 className="border border-border bg-white text-dark hover:bg-gray-50"
               >
                 Read site again
@@ -238,7 +237,7 @@ export default async function PulseBusinessPage({ params, searchParams }: Props)
           <div className="mt-6 space-y-5 text-sm">
             {!brief.siteRead && (
               <p className="rounded-md bg-amber-50 px-3 py-2 text-amber-800">
-                The site couldn&apos;t be read; this brief is from the profile alone.
+                The site couldn&apos;t be read; this is from the business details alone.
               </p>
             )}
             <p className="text-dark">{brief.summary}</p>
@@ -332,7 +331,7 @@ export default async function PulseBusinessPage({ params, searchParams }: Props)
             )}
 
             <div>
-              <h3 className="font-semibold text-dark">Industry panels to draw on</h3>
+              <h3 className="font-semibold text-dark">Question libraries to draw on</h3>
               <ul className="mt-1 list-disc space-y-1 pl-5 text-dark">
                 {brief.industryPanels.length === 0 && <li>None fit.</li>}
                 {brief.industryPanels.map((p) => (

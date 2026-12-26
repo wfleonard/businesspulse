@@ -46,7 +46,7 @@ export async function backfillRunAnalyses(limit = 20): Promise<number> {
 export async function rescoreRun(runId: string): Promise<{ ok: true } | { ok: false; error: string }> {
   return db.transaction(async (tx) => {
     const [run] = await tx.select({ tier: aeoRun.tier, status: aeoRun.status }).from(aeoRun).where(eq(aeoRun.id, runId)).limit(1)
-    if (!run || run.tier !== 'monitor' || run.status !== 'done') return { ok: false, error: 'Only a finished monitor run can be rescored.' }
+    if (!run || run.tier !== 'monitor' || run.status !== 'done') return { ok: false, error: 'Only a finished check can be rescored.' }
     const [analysis] = await tx.select({ status: runAnalysis.status }).from(runAnalysis).where(eq(runAnalysis.runId, runId)).for('update')
     if (analysis?.status === 'queued' || analysis?.status === 'running') return { ok: false, error: 'This run is already being scored.' }
     // Every answer is read again, since the reading depends on the names.

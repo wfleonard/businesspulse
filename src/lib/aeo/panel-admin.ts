@@ -232,7 +232,7 @@ export type AddPanelResult = { ok: true; slug: string; existing: boolean } | { o
 export async function addBacklogEntry(input: { name: string; buyers: string; guidance: string }): Promise<AddPanelResult> {
   const name = input.name.replace(/\s+/g, ' ').trim()
   const slug = industrySlug(name)
-  if (slug.length < 3) return { ok: false, error: 'Give the panel a longer name.' }
+  if (slug.length < 3) return { ok: false, error: 'Give the library a longer name.' }
 
   // Slugs don't always follow names, so match on either.
   const [live] = await db
@@ -241,7 +241,7 @@ export async function addBacklogEntry(input: { name: string; buyers: string; gui
     .where(or(eq(aeoPanel.slug, slug), sql`lower(${aeoPanel.name}) = ${name.toLowerCase()}`))
     .limit(1)
   if (live) {
-    return { ok: false, error: `There is already a panel named "${live.name}"${live.isActive ? '' : ' (inactive)'}. Open it from the Panels page.` }
+    return { ok: false, error: `There is already a question library named "${live.name}"${live.isActive ? '' : ' (inactive)'}. Open it from Question libraries.` }
   }
 
   const [listed] = await db

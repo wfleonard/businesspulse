@@ -35,7 +35,7 @@ export async function applyConfirmation(
   current: AccountBrief | null,
   input: ConfirmBriefInput
 ): Promise<{ ok: true; firstConfirm: boolean; businessId: string } | { ok: false; error: string }> {
-  if (!current || !current.brief) return { ok: false, error: 'There is no brief to confirm yet.' }
+  if (!current || !current.brief) return { ok: false, error: 'There is no business profile to confirm yet.' }
   if (current.status !== 'ready' && current.status !== 'confirmed') {
     return { ok: false, error: 'We are still reading your site. Try again in a minute.' }
   }

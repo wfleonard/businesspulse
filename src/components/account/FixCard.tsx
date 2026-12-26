@@ -74,7 +74,7 @@ export function FixCard({ request, paymentsReady }: { request: FixRequest & { re
       {request.status === 'in_progress' && <p className="mt-3 text-sm text-dark">We&apos;re working on your website now.</p>}
       {request.status === 'done' && (
         <div className="mt-3 text-sm text-dark">
-          <p>Done{request.doneAt ? ' on ' + dateFormat.format(request.doneAt) : ''}. Your next Pulse report shows what changed.</p>
+          <p>Done{request.doneAt ? ' on ' + dateFormat.format(request.doneAt) : ''}. Your next AI search report shows what changed.</p>
           {request.adminNote && <p className="mt-2 whitespace-pre-wrap text-text-secondary">{request.adminNote}</p>}
         </div>
       )}

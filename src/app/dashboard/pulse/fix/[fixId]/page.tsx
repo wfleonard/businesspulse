@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ConfirmSubmit } from '@/components/aeo/ConfirmSubmit'
+import { Breadcrumbs } from '@/components/ui/Breadcrumbs'
 import { Card } from '@/components/ui/Card'
 import { getFixRequest } from '@/lib/aeo/fix-requests'
 import { requireAdmin } from '@/lib/session'
@@ -36,9 +37,7 @@ export default async function FixRequestPage({ params, searchParams }: Props) {
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <div>
-        <Link href="/dashboard/pulse" className="text-sm text-primary hover:underline">
-          Pulse
-        </Link>
+        <Breadcrumbs items={[{ label: 'Clients', href: '/dashboard/pulse' }, { label: `Fix request: ${row.businessName ?? 'deleted business'}` }]} />
         <h1 className="mt-2 text-2xl font-bold text-dark">Fix request: {row.businessName ?? '(deleted business)'}</h1>
         <p className="mt-1 text-sm text-text-secondary">
           {row.domain} · {owner?.name} ({owner?.email}) · requested {dateFormat.format(fix.createdAt)} · status{' '}
@@ -46,7 +45,7 @@ export default async function FixRequestPage({ params, searchParams }: Props) {
           {fix.paidAt && ` · paid ${money(fix.amountTotal)} incl. ${money(fix.amountTax)} tax`}
         </p>
         {row.reportPublicId && (
-          <Link href={'/dashboard/pulse/report/' + row.reportPublicId} target="_blank" rel="noopener noreferrer" className="text-sm text-primary hover:underline">
+          <Link href={'/dashboard/pulse/report/' + row.reportPublicId} className="text-sm text-primary hover:underline">
             Open the report
           </Link>
         )}

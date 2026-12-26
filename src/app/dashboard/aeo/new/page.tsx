@@ -1,5 +1,5 @@
-import Link from 'next/link'
 import { ProspectForm } from '@/components/aeo/ProspectForm'
+import { Breadcrumbs } from '@/components/ui/Breadcrumbs'
 import { Card } from '@/components/ui/Card'
 import { activePanels } from '@/lib/aeo/requests'
 import { stateOptions } from '@/lib/aeo/states'
@@ -27,12 +27,10 @@ export default async function NewProspectSnapshotPage({ searchParams }: Props) {
   return (
     <div className="max-w-2xl space-y-6">
       <div>
-        <Link href="/dashboard/aeo" className="text-sm text-primary hover:underline">
-          Leads
-        </Link>
-        <h1 className="mt-2 text-2xl font-bold text-dark">Run a prospect snapshot</h1>
+        <Breadcrumbs items={[{ label: 'Prospects', href: '/dashboard/aeo' }, { label: 'Run a snapshot' }]} />
+        <h1 className="mt-2 text-2xl font-bold text-dark">Run a snapshot</h1>
         <p className="mt-1 text-sm text-text-secondary">
-          For outbound: measure a prospect before you contact them, then send them the report link yourself. Nothing
+          For outreach: measure a prospect before you contact them, then send them the report link yourself. Nothing
           is emailed to the prospect, and a business measured in the last 30 days reuses that report instead of
           running again. The daily spend cap still applies.
         </p>

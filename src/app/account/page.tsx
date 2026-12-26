@@ -146,7 +146,7 @@ export default async function AccountPage({ searchParams }: Props) {
 
         {owned && brief && (
           <Card className="mt-6">
-            <h2 className="text-lg font-semibold text-dark">What we found on your site</h2>
+            <h2 className="text-lg font-semibold text-dark">Business profile</h2>
             {reading && (
               <p className="mt-2 text-sm text-text-secondary">
                 We&apos;re reading your website to learn what you sell and where you work. This usually takes a minute
@@ -214,7 +214,7 @@ export default async function AccountPage({ searchParams }: Props) {
               Your score over time, who AI assistants recommend instead, and the answers behind every number.
             </p>
             <Link href="/account/visibility" className="mt-3 inline-block text-sm font-medium text-primary hover:underline">
-              Open your dashboard
+              See your visibility
             </Link>
           </Card>
         )}

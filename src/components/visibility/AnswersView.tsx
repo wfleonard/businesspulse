@@ -72,7 +72,7 @@ export async function AnswersView({
   return (
     <div>
       <Link href={`${base}?${back}`} className="text-sm text-primary hover:underline">
-        Back to the dashboard
+        Back to Visibility
       </Link>
       <h1 className="mt-4 text-2xl font-bold tracking-tight text-dark">Answers from {date}</h1>
       <nav aria-label="Answers to show" className="mt-4 flex flex-wrap gap-1.5 text-sm">

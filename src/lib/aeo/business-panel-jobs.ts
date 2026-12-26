@@ -245,7 +245,7 @@ export type EditResult = { ok: true; panelId: string; baselineOnly?: boolean } |
 export async function savePanelEdits(panelId: string, edit: PanelEdit): Promise<EditResult> {
   return db.transaction(async (tx) => {
     const [panel] = await tx.select().from(businessPanel).where(eq(businessPanel.id, panelId)).for('update').limit(1)
-    if (!panel) return { ok: false, error: 'That panel no longer exists.' }
+    if (!panel) return { ok: false, error: 'Those questions no longer exist.' }
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`business_panel:${panel.businessId}`}))`)
 
     if (panel.status === 'draft') {
@@ -293,9 +293,9 @@ export async function savePanelEdits(panelId: string, edit: PanelEdit): Promise<
 export async function approvePanel(panelId: string, adminId: string): Promise<EditResult> {
   return db.transaction(async (tx) => {
     const [panel] = await tx.select().from(businessPanel).where(eq(businessPanel.id, panelId)).for('update').limit(1)
-    if (!panel) return { ok: false, error: 'That panel no longer exists.' }
+    if (!panel) return { ok: false, error: 'Those questions no longer exist.' }
     if (panel.status !== 'draft') return { ok: false, error: 'Only a draft can be approved.' }
-    if (panel.questions.length === 0) return { ok: false, error: 'A panel needs at least one question.' }
+    if (panel.questions.length === 0) return { ok: false, error: 'Keep at least one question.' }
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`business_panel:${panel.businessId}`}))`)
 
     await tx

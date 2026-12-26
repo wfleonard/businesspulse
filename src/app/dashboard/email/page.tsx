@@ -4,7 +4,7 @@ import { listEmailLeads, outreachConfig, recentSends } from '@/lib/aeo/outreach'
 import { requireAdmin } from '@/lib/session'
 
 export const dynamic = 'force-dynamic'
-export const metadata = { title: 'Email | BusinessPulse' }
+export const metadata = { title: 'Outreach | BusinessPulse' }
 
 function formatDate(date: Date | null): string {
   if (!date) return '-'
@@ -20,7 +20,7 @@ export default async function EmailPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-dark">Email</h1>
+          <h1 className="text-2xl font-bold text-dark">Outreach</h1>
           <p className="mt-1 text-text-secondary">
             Follow up one at a time with people who got a report and ticked &quot;You can contact me&quot;. Anyone who
             unsubscribed or whose details were erased drops off this list.

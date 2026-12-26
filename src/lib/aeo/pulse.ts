@@ -24,14 +24,14 @@ export async function startPulseRun(businessId: string): Promise<StartResult> {
       .from(businessPanel)
       .where(and(eq(businessPanel.businessId, owner.id), eq(businessPanel.status, 'approved')))
       .limit(1)
-    if (!panel) return { ok: false, error: `${owner.name} has no approved question panel yet.` }
+    if (!panel) return { ok: false, error: `${owner.name} has no approved questions yet.` }
 
     const [active] = await tx
       .select({ id: aeoRun.id })
       .from(aeoRun)
       .where(and(eq(aeoRun.businessId, owner.id), eq(aeoRun.tier, 'pulse'), inArray(aeoRun.status, ['queued', 'running'])))
       .limit(1)
-    if (active) return { ok: false, error: `${owner.name} already has a Pulse run in progress.` }
+    if (active) return { ok: false, error: `${owner.name} already has an AI search report running.` }
 
     const [run] = await tx
       .insert(aeoRun)
@@ -114,7 +114,7 @@ export async function cancelQueuedRun(runId: string): Promise<{ ok: true } | { o
   const canceled = await cancelQueuedRunQuery(runId)
   if (canceled.length > 0) return { ok: true }
   const [paid] = await db.select({ id: pulseOrder.id }).from(pulseOrder).where(eq(pulseOrder.runId, runId)).limit(1)
-  return { ok: false, error: paid ? 'A customer paid for this run, so it can’t be canceled here.' : 'Not canceled: the run has already started or finished.' }
+  return { ok: false, error: paid ? 'A customer paid for this report, so it can’t be canceled here.' : 'Not canceled: it has already started or finished.' }
 }
 
 export type PulseRunRow = {

@@ -2,6 +2,15 @@ import Link from 'next/link'
 import { requireAdmin } from '@/lib/session'
 import { RememberAdmin } from '@/components/site/DashboardLink'
 import { SignOutButton } from '@/components/auth/SignOutButton'
+import { SectionNav } from '@/components/ui/SectionNav'
+
+const MENU = [
+  { href: '/dashboard/aeo', label: 'Prospects' },
+  { href: '/dashboard/pulse', label: 'Clients' },
+  { href: '/dashboard/panels', label: 'Question libraries' },
+  { href: '/dashboard/email', label: 'Outreach' },
+  { href: '/dashboard/users', label: 'Users' },
+]
 
 export default async function DashboardLayout({
   children,
@@ -14,37 +23,18 @@ export default async function DashboardLayout({
     <div className="min-h-screen">
       <RememberAdmin admin />
       <header className="border-b border-border bg-white">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
-          <div className="flex items-center gap-6">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <Link href="/dashboard" className="font-bold text-dark">
               BusinessPulse
             </Link>
-            <nav className="flex items-center gap-4 text-sm text-text-secondary">
-              <Link href="/dashboard" className="hover:text-dark">
-                Dashboard
-              </Link>
-              <Link href="/dashboard/aeo" className="hover:text-dark">
-                Leads
-              </Link>
-              <Link href="/dashboard/pulse" className="hover:text-dark">
-                Pulse
-              </Link>
-              <Link href="/dashboard/panels" className="hover:text-dark">
-                Panels
-              </Link>
-              <Link href="/dashboard/email" className="hover:text-dark">
-                Email
-              </Link>
-              <Link href="/dashboard/users" className="hover:text-dark">
-                Users
-              </Link>
-            </nav>
+            <SectionNav label="Admin" items={MENU} variant="menu" />
           </div>
           <div className="flex items-center gap-4 text-sm">
-            <Link href="/account" className="text-text-secondary hover:text-dark">
-              Your account
+            <Link href="/account" className="whitespace-nowrap text-text-secondary hover:text-dark">
+              Customer view
             </Link>
-            <span className="text-text-secondary">{user.email}</span>
+            <span className="hidden text-text-secondary lg:inline">{user.email}</span>
             <SignOutButton />
           </div>
         </div>

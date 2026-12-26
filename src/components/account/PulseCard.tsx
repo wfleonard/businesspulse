@@ -10,7 +10,7 @@ export function PulseCard({ state, priceCents, paymentsReady }: { state: PulseSt
   const price = '$' + (priceCents / 100).toFixed(0)
   return (
     <Card className="mt-6">
-      <h2 className="text-lg font-semibold text-dark">Pulse report</h2>
+      <h2 className="text-lg font-semibold text-dark">AI search report</h2>
       <p className="mt-2 text-sm text-text-secondary">
         Every one of your approved buyer questions on ChatGPT, Claude, Perplexity, and Gemini, with who they cite
         instead and what to fix. {price} per report, plus sales tax for New Jersey buyers. One report every 30 days.

@@ -5,7 +5,7 @@ import { listBacklog, listPanels, type BacklogRow } from '@/lib/aeo/panel-admin'
 import { requireAdmin } from '@/lib/session'
 
 export const dynamic = 'force-dynamic'
-export const metadata = { title: 'Panels | BusinessPulse' }
+export const metadata = { title: 'Question libraries | BusinessPulse' }
 
 function formatDate(date: Date | null): string {
   if (!date) return '-'
@@ -28,18 +28,18 @@ export default async function PanelsPage() {
     <div className="space-y-8">
       <div>
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <h1 className="text-2xl font-bold text-dark">Panels</h1>
+          <h1 className="text-2xl font-bold text-dark">Question libraries</h1>
           <Link
             href="/dashboard/panels/new"
             className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary/90"
           >
-            Add panel
+            Add a library
           </Link>
         </div>
         <p className="mt-1 text-text-secondary">
-          The question sets snapshots ask, by industry. Each snapshot asks {workerConfig().snapshotQuestions} questions
-          from its panel&apos;s pool, the same ones every time for the same business. Open a panel to improve it from
-          what its runs found.
+          Buyer questions by industry. Each free snapshot asks {workerConfig().snapshotQuestions} questions from its
+          industry&apos;s library, the same ones every time for the same business. Open a library to improve it from
+          what its snapshots found.
         </p>
       </div>
 
@@ -47,11 +47,11 @@ export default async function PanelsPage() {
         <table className="w-full text-left text-sm">
           <thead className="border-b border-border bg-gray-50 text-xs text-text-secondary">
             <tr>
-              <th className="px-4 py-2 font-medium">Panel</th>
+              <th className="px-4 py-2 font-medium">Industry</th>
               <th className="px-4 py-2 text-right font-medium">Version</th>
-              <th className="px-4 py-2 text-right font-medium">Question pool</th>
-              <th className="px-4 py-2 text-right font-medium">Runs, all (last 30 days)</th>
-              <th className="px-4 py-2 font-medium">Last run</th>
+              <th className="px-4 py-2 text-right font-medium">Questions</th>
+              <th className="px-4 py-2 text-right font-medium">Snapshots, all (last 30 days)</th>
+              <th className="px-4 py-2 font-medium">Last snapshot</th>
               <th className="px-4 py-2 font-medium">Managed in</th>
             </tr>
           </thead>
@@ -79,9 +79,9 @@ export default async function PanelsPage() {
       </Card>
 
       <div>
-        <h2 className="text-xl font-bold text-dark">Backlog</h2>
+        <h2 className="text-xl font-bold text-dark">Libraries to add</h2>
         <p className="mt-1 text-text-secondary">
-          {backlog.length} industries worth a panel: the ones free snapshots asked for first, then the rest ranked by likely demand. {liveCount} live. Open one to have Claude
+          {backlog.length} industries worth a library: the ones free snapshots asked for first, then the rest ranked by likely demand. {liveCount} live. Open one to have Claude
           draft it, then review and publish.
         </p>
       </div>

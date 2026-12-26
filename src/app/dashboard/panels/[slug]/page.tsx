@@ -1,8 +1,8 @@
-import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ConfirmSubmit } from '@/components/aeo/ConfirmSubmit'
 import { SnapshotQuestions } from '@/components/aeo/SnapshotQuestions'
 import { RenameForm, SuggestionsForm } from '@/components/aeo/PanelForms'
+import { Breadcrumbs } from '@/components/ui/Breadcrumbs'
 import { Card } from '@/components/ui/Card'
 import { getPanel, listPanelVersions, panelRunRows } from '@/lib/aeo/panel-admin'
 import { summarizePanelRuns } from '@/lib/aeo/panel-content'
@@ -14,7 +14,7 @@ import { requireAdmin } from '@/lib/session'
 import { togglePanelActive } from '../actions'
 
 export const dynamic = 'force-dynamic'
-export const metadata = { title: 'Panel | BusinessPulse' }
+export const metadata = { title: 'Question library | BusinessPulse' }
 
 type Props = {
   params: Promise<{ slug: string }>
@@ -61,9 +61,7 @@ export default async function PanelPage({ params, searchParams }: Props) {
   return (
     <div className="space-y-6">
       <div>
-        <Link href="/dashboard/panels" className="text-sm text-primary hover:underline">
-          ← Panels
-        </Link>
+        <Breadcrumbs items={[{ label: 'Question libraries', href: '/dashboard/panels' }, { label: panel.name }]} />
         <div className="mt-2 flex flex-wrap items-start justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold text-dark">{panel.name}</h1>
@@ -79,8 +77,8 @@ export default async function PanelPage({ params, searchParams }: Props) {
             <ConfirmSubmit
               message={
                 panel.isActive
-                  ? 'Hide this panel from the snapshot form? Existing reports are not affected.'
-                  : 'Show this panel in the snapshot form again?'
+                  ? 'Hide this industry from the snapshot form? Existing reports are not affected.'
+                  : 'Show this industry in the snapshot form again?'
               }
               className="border border-border bg-white text-dark hover:bg-gray-50"
             >
@@ -97,9 +95,9 @@ export default async function PanelPage({ params, searchParams }: Props) {
       <Card id="snapshot">
         <h2 className="text-lg font-semibold text-dark">What a customer&apos;s free snapshot asks</h2>
         <p className="mt-1 text-sm text-text-secondary">
-          {snapshot.length} questions picked from this panel&apos;s {panel.questions.length}. The website decides which
+          {snapshot.length} questions picked from this library&apos;s {panel.questions.length}. The website decides which
           ones, so each business gets its own set, the same every time. Enter a business to see its questions. Nothing
-          is run or saved.
+          is asked or saved.
         </p>
         <form action="#snapshot" className="mt-4 grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-5">
           {[
@@ -135,13 +133,13 @@ export default async function PanelPage({ params, searchParams }: Props) {
       </Card>
 
       <Card>
-        <h2 className="text-lg font-semibold text-dark">Learn from runs</h2>
+        <h2 className="text-lg font-semibold text-dark">Learn from snapshots</h2>
         <p className="mt-1 text-sm text-text-secondary">
-          From the latest {summary.runs} finished run{summary.runs === 1 ? '' : 's'} of this panel, any version. Changes
-          are saved together as the next version; past reports keep the version they ran with.
+          From the latest {summary.runs} finished snapshot{summary.runs === 1 ? '' : 's'} using this library, any version. Changes
+          are saved together as the next version; past reports keep the version they used.
         </p>
         {summary.runs === 0 ? (
-          <p className="mt-4 text-sm text-text-secondary">No finished runs yet. Suggestions appear once snapshots use this panel.</p>
+          <p className="mt-4 text-sm text-text-secondary">No finished snapshots yet. Suggestions appear once snapshots use this library.</p>
         ) : (
           <div className="mt-4">
             <SuggestionsForm slug={panel.slug} version={panel.version} domains={summary.domains} questions={questionStats} />
@@ -190,7 +188,8 @@ export default async function PanelPage({ params, searchParams }: Props) {
             No versions recorded yet. History starts with the next change or the next <code>npm run aeo:panels</code>.
           </p>
         ) : (
-          <table className="mt-3 w-full text-left text-sm">
+          <div className="mt-3 overflow-x-auto">
+          <table className="w-full text-left text-sm">
             <thead className="text-xs text-text-secondary">
               <tr>
                 <th className="py-1 pr-4 font-normal">Version</th>
@@ -210,6 +209,7 @@ export default async function PanelPage({ params, searchParams }: Props) {
               ))}
             </tbody>
           </table>
+          </div>
         )}
       </Card>
     </div>

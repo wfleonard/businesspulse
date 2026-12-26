@@ -41,7 +41,7 @@ export default async function UsersPage({ searchParams }: Props) {
       <div>
         <h1 className="text-2xl font-bold text-dark">Users</h1>
         <p className="mt-1 text-sm text-text-secondary">
-          Admins see every lead and report; customers see only their own account. People ask for admin access at
+          Admins see every prospect, client, and report; customers see only their own account. People ask for admin access at
           /request-access, and approving them emails a link to set a password.
         </p>
         {notice && <p className="mt-4 rounded-md bg-success/10 px-3 py-2 text-sm text-success">{notice}</p>}
@@ -55,7 +55,7 @@ export default async function UsersPage({ searchParams }: Props) {
         {requests.length === 0 ? (
           <p className="mt-2 text-sm text-text-secondary">No requests yet.</p>
         ) : (
-          <div className="mt-3 overflow-x-auto rounded-lg border border-border bg-white">
+          <div className="mt-3 relative overflow-x-auto rounded-lg border border-border bg-white">
             <table className="w-full text-left text-sm">
               <thead className="border-b border-border bg-bg text-xs text-text-secondary">
                 <tr>
@@ -112,7 +112,7 @@ export default async function UsersPage({ searchParams }: Props) {
 
       <section>
         <h2 className="text-lg font-semibold text-dark">People with a login</h2>
-        <div className="mt-3 overflow-x-auto rounded-lg border border-border bg-white">
+        <div className="mt-3 relative overflow-x-auto rounded-lg border border-border bg-white">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-border bg-bg text-xs text-text-secondary">
               <tr>

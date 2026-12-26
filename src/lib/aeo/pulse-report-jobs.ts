@@ -297,7 +297,7 @@ export async function requestMonitorReport(runId: string): Promise<{ ok: true; p
     .from(aeoRun)
     .where(eq(aeoRun.id, runId))
     .limit(1)
-  if (!run || run.tier !== 'monitor' || run.status !== 'done') return { ok: false, error: 'Only a finished monitor run can have a fix report.' }
+  if (!run || run.tier !== 'monitor' || run.status !== 'done') return { ok: false, error: 'Only a finished check can have a fix report.' }
   // Pressing it twice must not write (and pay for) it twice.
   await db.insert(pulseReport).values({ runId }).onConflictDoNothing()
   return { ok: true, publicId: run.publicId }

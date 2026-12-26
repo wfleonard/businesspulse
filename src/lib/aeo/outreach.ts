@@ -186,7 +186,7 @@ export async function sendFollowUp(params: {
   userId: string
 }): Promise<SendOutcome> {
   const lead = await getEmailLead(params.requestId)
-  if (!lead) return { ok: false, error: 'This lead can no longer be emailed: they unsubscribed, withdrew consent, or their details were erased.' }
+  if (!lead) return { ok: false, error: 'This prospect can no longer be emailed: they unsubscribed, withdrew consent, or their details were erased.' }
 
   const fields = leadFields(lead)
   const subject = merge(params.subject, fields)

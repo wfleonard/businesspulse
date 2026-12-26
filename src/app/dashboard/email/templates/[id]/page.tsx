@@ -1,6 +1,6 @@
-import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { TemplateForm } from '@/components/aeo/MailForms'
+import { Breadcrumbs } from '@/components/ui/Breadcrumbs'
 import { Card } from '@/components/ui/Card'
 import { getTemplate } from '@/lib/aeo/outreach'
 import { requireAdmin } from '@/lib/session'
@@ -20,9 +20,13 @@ export default async function TemplatePage({ params }: Props) {
 
   return (
     <div className="space-y-6">
-      <Link href="/dashboard/email/templates" className="text-sm text-primary hover:underline">
-        ← Templates
-      </Link>
+      <Breadcrumbs
+        items={[
+          { label: 'Outreach', href: '/dashboard/email' },
+          { label: 'Email templates', href: '/dashboard/email/templates' },
+          { label: template ? template.name : 'New template' },
+        ]}
+      />
       <h1 className="text-2xl font-bold text-dark">{template ? template.name : 'New template'}</h1>
       <Card>
         <TemplateForm template={template} />
