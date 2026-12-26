@@ -71,6 +71,17 @@ export async function currentFixRequest(userId: string): Promise<(FixRequest & {
   return row ? { ...row.request, reportPublicId: row.reportPublicId } : null
 }
 
+/** A business's open fix request, for the admin. */
+export async function openFixForBusiness(businessId: string): Promise<FixRequest | null> {
+  const [row] = await db
+    .select()
+    .from(fixRequest)
+    .where(and(eq(fixRequest.businessId, businessId), inArray(fixRequest.status, OPEN_FIX_STATUSES)))
+    .orderBy(desc(fixRequest.createdAt))
+    .limit(1)
+  return row ?? null
+}
+
 /** Ask Saxon to fix the issues in one of the user's own Pulse reports. */
 export async function requestFix(userId: string, publicId: string, note: string): Promise<FixResult> {
   const result = await openFixRequest(

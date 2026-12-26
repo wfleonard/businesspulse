@@ -1,4 +1,3 @@
-import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { VisibilityView } from '@/components/visibility/VisibilityView'
 import { monitorMode } from '@/lib/aeo/monitor-schedule'
@@ -27,10 +26,8 @@ export default async function BusinessVisibilityPage({ params, searchParams }: P
 
   return (
     <div className="mx-auto max-w-4xl">
-      <Link href={`/dashboard/pulse/${row.business.id}`} className="text-sm text-primary hover:underline">
-        {row.business.name}
-      </Link>
-      <div className="mt-4">
+      <p className="rounded-md bg-gray-100 px-3 py-2 text-sm text-text-secondary">This is the customer’s view.</p>
+      <div className="mt-6">
         <VisibilityView
           business={{ id: row.business.id, name: row.business.name, seller: sellerFromBrief(row.brief) }}
           base={`/dashboard/pulse/${row.business.id}/visibility`}

@@ -135,7 +135,7 @@ export type PulseRunRow = {
   answersByEngine: Record<string, number>
 }
 
-export async function listPulseRuns(limit = 25): Promise<PulseRunRow[]> {
+export async function listPulseRuns(limit = 25, businessId?: string): Promise<PulseRunRow[]> {
   const runs = await db
     .select({
       id: aeoRun.id,
@@ -154,7 +154,7 @@ export async function listPulseRuns(limit = 25): Promise<PulseRunRow[]> {
     })
     .from(aeoRun)
     .innerJoin(business, eq(business.id, aeoRun.businessId))
-    .where(eq(aeoRun.tier, 'pulse'))
+    .where(and(eq(aeoRun.tier, 'pulse'), businessId ? eq(aeoRun.businessId, businessId) : undefined))
     .orderBy(desc(aeoRun.createdAt))
     .limit(limit)
   if (runs.length === 0) return []

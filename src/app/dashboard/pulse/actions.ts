@@ -37,9 +37,9 @@ export async function startFreePulseRun(formData: FormData): Promise<void> {
   if (!parsed.success) throw new Error('Invalid request')
 
   const result = await startPulseRun(parsed.data.businessId)
-  if (!result.ok) done(result.error, true)
+  if (!result.ok) backTo(parsed.data.businessId, 'checks', result.error, true)
   await recordAudit({ userId: user.id, action: 'pulse.run_started', target: result.publicId })
-  done('AI search report queued. It asks every question on all four assistants and usually takes 30 to 60 minutes.')
+  backTo(parsed.data.businessId, 'checks', 'AI search report queued. It asks every question on all four assistants and usually takes 30 to 60 minutes.')
 }
 
 const cancelSchema = z.object({ runId: z.uuid(), businessId: z.uuid().optional() })
@@ -52,7 +52,7 @@ export async function cancelRun(formData: FormData): Promise<void> {
   const result = await cancelQueuedRun(parsed.data.runId)
   if (result.ok) await recordAudit({ userId: user.id, action: 'pulse.run_canceled', target: parsed.data.runId })
   const message = result.ok ? 'Canceled.' : result.error
-  if (parsed.data.businessId) backTo(parsed.data.businessId, message, !result.ok)
+  if (parsed.data.businessId) backTo(parsed.data.businessId, 'checks', message, !result.ok)
   done(message, !result.ok)
 }
 
@@ -64,16 +64,27 @@ export async function rereadSite(formData: FormData): Promise<void> {
 
   const result = await queueBrief(parsed.data.businessId, { force: true })
   await recordAudit({ userId: user.id, action: 'pulse.brief_reread', target: parsed.data.businessId })
-  const path = `/dashboard/pulse/${parsed.data.businessId}`
-  revalidatePath(path)
-  redirect(`${path}?${new URLSearchParams({ notice: result === 'in_progress' ? 'The site is already being read.' : 'Queued. The site is read again within a few minutes.' })}`)
+  backTo(
+    parsed.data.businessId,
+    'profile',
+    result === 'in_progress' ? 'The site is already being read.' : 'Queued. The site is read again within a few minutes.'
+  )
 }
 
-function backTo(businessId: string, message: string, isError = false): never {
-  const path = `/dashboard/pulse/${businessId}`
-  revalidatePath(path)
-  revalidatePath('/dashboard/pulse')
+type Tab = '' | 'checks' | 'questions' | 'profile'
+
+/** Back to the tab of the business page the action was used on. The header on every tab shows the status, so all of them refresh. */
+function backTo(businessId: string, tab: Tab, message: string, isError = false): never {
+  revalidatePath('/dashboard/pulse', 'layout')
+  const path = `/dashboard/pulse/${businessId}${tab && `/${tab}`}`
   redirect(`${path}?${new URLSearchParams({ [isError ? 'error' : 'notice']: message })}`)
+}
+
+/** Back to the check's answers, where the action was used. */
+function backToCheck(businessId: string, publicId: string, message: string, isError = false): never {
+  revalidatePath('/dashboard/pulse', 'layout')
+  const query = new URLSearchParams({ run: publicId, [isError ? 'error' : 'notice']: message })
+  redirect(`/dashboard/pulse/${businessId}/visibility/answers?${query}`)
 }
 
 /** Add a business with no customer login. Admins only. */
@@ -85,7 +96,7 @@ export async function addManagedBusiness(_prev: BusinessFormState, formData: For
   const result = await createManagedBusiness(parsed.data)
   if (!result.ok) return { errors: { [result.field]: result.error }, values }
   await recordAudit({ userId: user.id, action: 'pulse.business_added', target: result.business.id })
-  backTo(result.business.id, 'Client added. Its site is being read, usually within a few minutes. Then confirm the business profile here.')
+  backTo(result.business.id, '', 'Client added. Its site is being read, usually within a few minutes. Then confirm the business profile here.')
 }
 
 /** Edit any business, with a customer login or without. Admins only. */
@@ -98,7 +109,7 @@ export async function editBusiness(id: string, _prev: BusinessFormState, formDat
   const result = await updateBusinessAsAdmin(target, parsed.data)
   if (!result.ok) return { errors: { [result.field]: result.error }, values }
   await recordAudit({ userId: user.id, action: 'pulse.business_edited', target })
-  backTo(target, 'Saved. If the website, industry, or service changed, the site is read again and the business profile needs confirming. If the names changed, rescore past checks to count them.')
+  backTo(target, 'profile', 'Saved. If the website, industry, or service changed, the site is read again and the business profile needs confirming. If the names changed, rescore past checks to count them.')
 }
 
 /** Confirm a business's brief for it, which drafts its question panel. Admins only. */
@@ -111,7 +122,7 @@ export async function confirmBriefForBusiness(id: string, _prev: BriefFormState,
   const result = await confirmBriefAsAdmin(target, parsed.data)
   if (!result.ok) return { errors: { form: result.error }, values }
   await recordAudit({ userId: user.id, action: 'pulse.brief_confirmed', target })
-  backTo(target, 'Business profile confirmed. If anything changed, the questions are being drafted, usually within a few minutes.')
+  backTo(target, 'profile', 'Business profile confirmed. If anything changed, the questions are being drafted, usually within a few minutes.')
 }
 
 /** Draft the business's panel again from its confirmed brief. Admins only. */
@@ -121,9 +132,10 @@ export async function redraftPanel(formData: FormData): Promise<void> {
   if (!parsed.success) throw new Error('Invalid request')
   const result = await queuePanelDraft(parsed.data.businessId)
   await recordAudit({ userId: user.id, action: 'pulse.panel_redraft', target: parsed.data.businessId })
-  if (result === 'no_brief') backTo(parsed.data.businessId, 'The business profile needs to be confirmed first.', true)
+  if (result === 'no_brief') backTo(parsed.data.businessId, 'questions', 'The business profile needs to be confirmed first.', true)
   backTo(
     parsed.data.businessId,
+    'questions',
     result === 'in_progress' ? 'A draft is already being written.' : 'Queued. The new draft is usually ready within a few minutes.'
   )
 }
@@ -167,10 +179,10 @@ export async function saveBusinessPanel(formData: FormData): Promise<void> {
   try {
     raw = JSON.parse(form.data.payload)
   } catch {
-    backTo(bizId, 'The edits could not be read. Reload and try again.', true)
+    backTo(bizId, 'questions', 'The edits could not be read. Reload and try again.', true)
   }
   const parsed = payloadSchema.safeParse(raw)
-  if (!parsed.success) backTo(bizId, parsed.error.issues[0]?.message ?? 'Check the questions and try again.', true)
+  if (!parsed.success) backTo(bizId, 'questions', parsed.error.issues[0]?.message ?? 'Check the questions and try again.', true)
 
   const seen = new Set<string>()
   const questions = parsed.data.questions.filter((q) => {
@@ -185,23 +197,23 @@ export async function saveBusinessPanel(formData: FormData): Promise<void> {
     referenceDomains: domainList(parsed.data.referenceDomains),
     note: parsed.data.note,
   })
-  if (!saved.ok) backTo(bizId, saved.error, true)
+  if (!saved.ok) backTo(bizId, 'questions', saved.error, true)
   await recordAudit({ userId: user.id, action: 'pulse.panel_edited', target: saved.panelId })
 
   if (saved.baselineOnly) {
-    backTo(bizId, `Saved the monitored questions (${questions.filter((q) => q.baseline).length}). The approved version is unchanged otherwise.`)
+    backTo(bizId, 'questions', `Saved the monitored questions (${questions.filter((q) => q.baseline).length}). The approved version is unchanged otherwise.`)
   }
 
   if (intent === 'approve') {
     const approved = await approvePanel(saved.panelId, user.id)
-    if (!approved.ok) backTo(bizId, approved.error, true)
+    if (!approved.ok) backTo(bizId, 'questions', approved.error, true)
     await recordAudit({ userId: user.id, action: 'pulse.panel_approved', target: saved.panelId })
-    backTo(bizId, `Approved with ${questions.length} questions. Reports and checks for this business now use them.`)
+    backTo(bizId, 'questions', `Approved with ${questions.length} questions. Reports and checks for this business now use them.`)
   }
-  backTo(bizId, saved.panelId === panelId ? 'Saved.' : 'Saved as a new draft version. Approve it to use it.')
+  backTo(bizId, 'questions', saved.panelId === panelId ? 'Saved.' : 'Saved as a new draft version. Approve it to use it.')
 }
 
-const runForBusiness = z.object({ runId: z.uuid(), businessId: z.uuid() })
+const runForBusiness = z.object({ runId: z.uuid(), businessId: z.uuid(), publicId: z.string().min(10).max(64) })
 
 /** Write a fix report for a finished monitor run from its saved answers. Admins only. */
 export async function writeFixReport(formData: FormData): Promise<void> {
@@ -209,9 +221,9 @@ export async function writeFixReport(formData: FormData): Promise<void> {
   const parsed = runForBusiness.safeParse(Object.fromEntries(formData))
   if (!parsed.success) throw new Error('Invalid request')
   const result = await requestMonitorReport(parsed.data.runId)
-  if (!result.ok) backTo(parsed.data.businessId, result.error, true)
+  if (!result.ok) backToCheck(parsed.data.businessId, parsed.data.publicId, result.error, true)
   await recordAudit({ userId: user.id, action: 'monitor.fix_report', target: parsed.data.runId })
-  revalidatePath(`/dashboard/pulse/${parsed.data.businessId}`)
+  revalidatePath('/dashboard/pulse', 'layout')
   redirect(`/dashboard/pulse/report/${result.publicId}`)
 }
 
@@ -225,7 +237,7 @@ export async function rewriteFixes(formData: FormData): Promise<void> {
   await queuePulseReport(parsed.data.runId)
   await recordAudit({ userId: user.id, action: 'pulse.fixes_rewrite', target: parsed.data.runId })
   const path = `/dashboard/pulse/report/${parsed.data.publicId}`
-  revalidatePath(path)
+  revalidatePath('/dashboard/pulse', 'layout')
   redirect(`${path}?${new URLSearchParams({ notice: 'Queued. The new fix list is written after any check in progress.' })}`)
 }
 
@@ -248,7 +260,7 @@ export async function shareReportAction(formData: FormData): Promise<void> {
     message = { notice: 'No longer shared. Only admins can see this report.' }
   }
   const path = `/dashboard/pulse/report/${publicId}`
-  revalidatePath(path)
+  revalidatePath('/dashboard/pulse', 'layout')
   redirect(`${path}?${new URLSearchParams(message)}`)
 }
 
@@ -258,7 +270,7 @@ const fixId = z.object({ fixId: z.uuid() })
 
 function backToFix(id: string, message: string, isError = false): never {
   const path = `/dashboard/pulse/fix/${id}`
-  revalidatePath(path)
+  revalidatePath('/dashboard/pulse', 'layout')
   revalidatePath('/dashboard/pulse')
   redirect(`${path}?${new URLSearchParams({ [isError ? 'error' : 'notice']: message })}`)
 }
@@ -366,14 +378,15 @@ export async function saveMonitorScheduleAction(formData: FormData): Promise<voi
   if (!parsed.success) {
     const id = String(formData.get('businessId') ?? '')
     if (!z.uuid().safeParse(id).success) throw new Error('Invalid request')
-    backTo(id, 'Check the schedule fields and try again.', true)
+    backTo(id, 'checks', 'Check the schedule fields and try again.', true)
   }
   const { businessId: bizId, enabled, ...rest } = parsed.data
   const result = await saveMonitorSchedule(bizId, { ...rest, enabled: enabled === 'on' })
-  if (!result.ok) backTo(bizId, result.error, true)
+  if (!result.ok) backTo(bizId, 'checks', result.error, true)
   await recordAudit({ userId: user.id, action: enabled ? 'monitor.schedule_on' : 'monitor.schedule_off', target: bizId })
   backTo(
     bizId,
+    'checks',
     result.nextDueAt
       ? `Monitoring on. Next check ${result.nextDueAt.toLocaleString('en-US', { timeZone: rest.timezone, dateStyle: 'medium', timeStyle: 'short' })}.`
       : 'Saved. Monitoring is off for this business.'
@@ -386,21 +399,22 @@ export async function runMonitorNowAction(formData: FormData): Promise<void> {
   if (monitorMode() === 'off') throw new Error('Monitoring is off')
   const parsed = businessId.safeParse(Object.fromEntries(formData))
   if (!parsed.success) throw new Error('Invalid request')
+  const tab = formData.get('tab') === 'checks' ? 'checks' : ''
   const result = await runMonitorNow(parsed.data.businessId)
-  if (!result.queued) backTo(parsed.data.businessId, `Not queued: ${result.reason}`, true)
+  if (!result.queued) backTo(parsed.data.businessId, tab, `Not queued: ${result.reason}`, true)
   await recordAudit({ userId: user.id, action: 'monitor.run_now', target: result.publicId })
-  backTo(parsed.data.businessId, 'Check queued. It starts after any report in progress.')
+  backTo(parsed.data.businessId, tab, 'Check queued. It starts after any report in progress.')
 }
 
 /** Score a finished monitor run again from its saved answers. Admins only. */
 export async function rescoreRunAction(formData: FormData): Promise<void> {
   const { user } = await requireAdmin()
-  const parsed = z.object({ runId: z.uuid(), businessId: z.uuid() }).safeParse(Object.fromEntries(formData))
+  const parsed = runForBusiness.safeParse(Object.fromEntries(formData))
   if (!parsed.success) throw new Error('Invalid request')
   const result = await rescoreRun(parsed.data.runId)
-  if (!result.ok) backTo(parsed.data.businessId, result.error, true)
+  if (!result.ok) backToCheck(parsed.data.businessId, parsed.data.publicId, result.error, true)
   await recordAudit({ userId: user.id, action: 'monitor.rescore', target: parsed.data.runId })
-  backTo(parsed.data.businessId, 'Rescoring from the saved answers, usually within a few minutes.')
+  backToCheck(parsed.data.businessId, parsed.data.publicId, 'Rescoring from the saved answers, usually within a few minutes.')
 }
 
 /** Remove a site from a business's competitor list, or put it back. Admins only. */

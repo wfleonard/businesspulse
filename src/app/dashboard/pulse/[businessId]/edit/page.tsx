@@ -1,4 +1,3 @@
-import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { z } from 'zod'
 import { BusinessForm } from '@/components/account/BusinessForm'
@@ -20,13 +19,10 @@ export default async function EditBusinessPage({ params }: { params: Promise<{ b
   if (!z.uuid().safeParse(businessId).success) notFound()
   const [row, panels] = await Promise.all([getPulseBusiness(businessId), activePanels()])
   if (!row) notFound()
-  const back = `/dashboard/pulse/${businessId}`
+  const back = `/dashboard/pulse/${businessId}/profile`
   return (
     <div className="max-w-2xl">
-      <Link href={back} className="text-sm text-primary hover:underline">
-        {row.business.name}
-      </Link>
-      <h1 className="mt-2 text-2xl font-bold text-dark">Edit details</h1>
+      <h2 className="text-lg font-semibold text-dark">Edit details</h2>
       <p className="mt-1 text-sm text-text-secondary">
         Changing a website, the industry, or the main service reads the site again (about $1), and the business
         profile then needs confirming again.

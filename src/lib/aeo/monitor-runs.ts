@@ -246,8 +246,8 @@ export async function getMonitorSchedule(businessId: string): Promise<Schedule |
   return row ?? null
 }
 
-/** A business's recent monitor runs, newest first. */
-export async function listMonitorRuns(businessId: string, limit = 12) {
+/** A business's recent monitor runs, newest first; or only the one with this public id. */
+export async function listMonitorRuns(businessId: string, limit = 12, publicId?: string) {
   return db
     .select({
       id: aeoRun.id,
@@ -278,7 +278,7 @@ export async function listMonitorRuns(businessId: string, limit = 12) {
       visibilityScore,
       and(eq(visibilityScore.runId, aeoRun.id), eq(visibilityScore.slice, 'overall'), eq(visibilityScore.scoreVersion, SCORE_VERSION))
     )
-    .where(and(eq(aeoRun.businessId, businessId), eq(aeoRun.tier, 'monitor')))
+    .where(and(eq(aeoRun.businessId, businessId), eq(aeoRun.tier, 'monitor'), publicId ? eq(aeoRun.publicId, publicId) : undefined))
     .orderBy(desc(aeoRun.createdAt))
     .limit(limit)
 }
