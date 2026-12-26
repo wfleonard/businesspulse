@@ -6,7 +6,7 @@
 This is a reorganization. No feature is added or removed, no database change is needed,
 and no server action changes what it does.
 
-**Status:** approved December 26, 2026. Bill approved the recommended answer to each of D1–D5 below; build U1 to U6 in order.
+**Status:** built December 26, 2026 (U1 to U6), with the recommended answer to each of D1–D5 below.
 
 ## 1. What's confusing today
 
